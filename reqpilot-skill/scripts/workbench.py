@@ -1,0 +1,136 @@
+"""Local-only ReqPilot review workbench. Run from any working directory."""
+from __future__ import annotations
+import argparse, copy, hashlib, json, secrets, subprocess, sys, tempfile, threading, webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+import pymupdf
+from quality_gate import inspect
+
+SCRIPTS = Path(__file__).resolve().parent
+UI = SCRIPTS.parent / 'workbench' / 'index.html'
+
+
+def save_json(path, obj):
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf-8')
+    temp.replace(path)
+
+
+class Workspace:
+    def __init__(self, pdf, entries, output):
+        self.pdf = Path(pdf).resolve(); self.output = Path(output).resolve()
+        self.output.mkdir(parents=True, exist_ok=True)
+        self.source_hash = hashlib.sha256(self.pdf.read_bytes()).hexdigest()
+        self.token = secrets.token_urlsafe(24); self.lock = threading.RLock()
+        self.revision = 0
+        if entries is None:
+            draft = self.output / 'initial-draft.json'
+            if draft.exists(): raise FileExistsError(draft)
+            subprocess.run([sys.executable, str(SCRIPTS/'extract_entries.py'), str(self.pdf), '--out', str(draft)], check=True)
+            entries = draft
+        self.entries_path = Path(entries).resolve()
+        self.data = json.loads(self.entries_path.read_text(encoding='utf-8'))
+        src = self.data.setdefault('source', {})
+        if src.get('sha256') and src['sha256'] != self.source_hash: raise ValueError('PDF identity mismatch')
+        src['sha256'] = self.source_hash
+        self.data.setdefault('page_reviews', {})
+        self.data.setdefault('profile', 'bilingual')
+        self.latest = None
+        self.data['source']['sha256'] = self.source_hash
+
+    def state(self):
+        with self.lock:
+            return dict(revision=self.revision, name=self.pdf.name, source_path=str(self.pdf), entries_path=str(self.latest or self.entries_path), data=copy.deepcopy(self.data), quality=inspect(self.pdf, self.data), saved=str(self.latest) if self.latest else None)
+
+    def save(self, data, revision):
+        with self.lock:
+            if revision != self.revision: raise ValueError('Stale revision; reload workspace')
+            if hashlib.sha256(self.pdf.read_bytes()).hexdigest() != self.source_hash: raise ValueError('Source PDF changed')
+            if not isinstance(data, dict) or not isinstance(data.get('entries'), list): raise ValueError('Invalid entries')
+            data = copy.deepcopy(data)
+            data['source'] = copy.deepcopy(self.data['source'])
+            if data.get('profile') not in ('mono','bilingual','bilingual_rev','audit'): raise ValueError('Invalid profile')
+            # Keep relative figure paths valid after saving to a new directory.
+            for figure in data.get('figures', []):
+                f = Path(figure.get('file',''))
+                if not f.is_absolute(): figure['file'] = str((self.entries_path.parent/f).resolve())
+            report = inspect(self.pdf, data)
+            if report['errors']: raise ValueError('; '.join(report['errors']))
+            revision = self.revision + 1
+            latest = self.output / f'entries-r{revision:03d}-{self.token[:8]}.json'
+            save_json(latest, data)
+            self.revision, self.latest, self.data = revision, latest, data
+            return self.state()
+
+    def render(self, page, quote=''):
+        if hashlib.sha256(self.pdf.read_bytes()).hexdigest() != self.source_hash: raise ValueError('Source PDF changed')
+        with pymupdf.open(self.pdf) as doc:
+            pg = doc[page-1] if 1 <= page <= len(doc) else None
+            if pg is None: raise ValueError('Invalid page')
+            # Highlight exact text if located. No invented bounding box or PDF write.
+            boxes = pg.search_for(quote[:350]) if quote else []
+            for box in boxes[:100]:
+                a = pg.add_highlight_annot(box); a.set_opacity(.35); a.update()
+            return pg.get_pixmap(matrix=pymupdf.Matrix(1.6,1.6), alpha=False).tobytes('png'), len(boxes)
+
+    def export(self, revision):
+        with self.lock:
+            if revision != self.revision or self.latest is None: raise ValueError('Save current review first')
+            if hashlib.sha256(self.pdf.read_bytes()).hexdigest() != self.source_hash: raise ValueError('Source PDF changed')
+            base = self.latest.stem
+            xlsx = self.output / (base + '_DRAFT.xlsx')
+            if xlsx.exists(): raise ValueError('Already exported this revision; save another revision')
+            run = subprocess.run([sys.executable, str(SCRIPTS/'build_xlsx.py'), '--entries', str(self.latest), '--out', str(xlsx), '--profile', self.data['profile']], capture_output=True, text=True, encoding='utf-8', errors='replace')
+            if run.returncode: raise ValueError('Build failed: '+run.stderr[-1000:])
+            gate = self.output / (base + '_quality.json')
+            run = subprocess.run([sys.executable, str(SCRIPTS/'quality_gate.py'), '--pdf', str(self.pdf), '--entries', str(self.latest), '--xlsx', str(xlsx), '--out', str(gate)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+            if not gate.exists(): raise ValueError('Validation execution failed: '+run.stderr[-1000:])
+            result = json.loads(gate.read_text(encoding='utf-8'))
+            return dict(path=str(xlsx), report=str(gate), verdict=result['verdict'], errors=result['errors'], pending=result['pending'])
+
+
+def handler(ws):
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, payload, status=200, mime='application/json', extra=None):
+            content = payload if isinstance(payload, bytes) else json.dumps(payload, ensure_ascii=False).encode()
+            self.send_response(status); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(content)))
+            self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','no-referrer')
+            for k,v in (extra or {}).items(): self.send_header(k,v)
+            self.end_headers(); self.wfile.write(content)
+        def do_GET(self):
+            u=urlparse(self.path); q=parse_qs(u.query)
+            if u.path=='/': return self.reply(UI.read_bytes(),mime='text/html; charset=utf-8')
+            if q.get('token',[''])[0]!=ws.token: return self.reply({'error':'Unauthorized'},403)
+            try:
+                if u.path=='/api/state': return self.reply(ws.state())
+                if u.path=='/api/page':
+                    png, n=ws.render(int(q['page'][0]), q.get('quote',[''])[0]); return self.reply(png,mime='image/png',extra={'X-Matches':str(n)})
+                return self.reply({'error':'Not found'},404)
+            except (ValueError, KeyError, IndexError) as e: return self.reply({'error':str(e)},400)
+        def do_POST(self):
+            if self.headers.get('X-ReqPilot-Token')!=ws.token: return self.reply({'error':'Unauthorized'},403)
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=32*1024*1024: raise ValueError('Invalid payload size')
+                d=json.loads(self.rfile.read(size))
+                if self.path=='/api/save': return self.reply(ws.save(d['data'],d['revision']))
+                if self.path=='/api/export': return self.reply(ws.export(d['revision']))
+                return self.reply({'error':'Not found'},404)
+            except (ValueError, KeyError, TypeError) as e: return self.reply({'error':str(e)},400)
+        def log_message(self, fmt, *args): pass  # avoid logging source text/token
+    return Handler
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('pdf'); p.add_argument('--entries'); p.add_argument('--outdir'); p.add_argument('--no-browser',action='store_true')
+    a=p.parse_args(); ws=Workspace(a.pdf,a.entries,a.outdir or tempfile.mkdtemp(prefix='reqpilot-', dir=str(Path.cwd())))
+    server=ThreadingHTTPServer(('127.0.0.1',0),handler(ws)); url=f'http://127.0.0.1:{server.server_port}/#token={ws.token}'
+    print('Output:', ws.output, flush=True)
+    print(url,flush=True)
+    if not a.no_browser: webbrowser.open(url)
+    try: server.serve_forever()
+    except KeyboardInterrupt: pass
+    finally: server.server_close()
+
+if __name__=='__main__': main()
