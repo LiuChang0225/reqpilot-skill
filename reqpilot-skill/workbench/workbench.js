@@ -60,7 +60,8 @@ const titleFor = block => block.kind === 'heading' ? snippet(block.text) :
 
 function syncControls() {
   $('save').disabled = busy || !state;
-  $('export').disabled = busy || !state?.saved || dirty;
+  $('export').disabled = busy || !state?.saved || dirty || !state.data.entries.length;
+  $('workbench').inert = busy;
 }
 
 function mark() {
@@ -99,7 +100,7 @@ function ancestors(block) {
   return result;
 }
 
-function treeRow({kind, id, depth, active, title, meta, pending, action, expandable}) {
+function treeRow({kind, id, depth, active, title, meta, pending, action, expandable, match}) {
   const row = el('div', 'native-hierarchy-tree-row' + (active ? ' is-selected' : ''));
   row.style.setProperty('--tree-depth', depth);
   if (expandable) {
@@ -115,6 +116,7 @@ function treeRow({kind, id, depth, active, title, meta, pending, action, expanda
   const button = el('button', 'item native-hierarchy-tree-select');
   button.setAttribute('aria-pressed', String(active));
   button.dataset.item = id;
+  button.dataset.searchMatch = String(Boolean(match));
   const icon = el('span', 'tree-mark', marks[kind]);
   icon.dataset.kind = kind;
   const body = el('span', 'tree-item-label');
@@ -143,7 +145,7 @@ function renderTree() {
       rows.push(treeRow({kind: 'text', id: String(i), depth: Math.max(0, (entry.level || 2) - 1),
         active: selectedEntry === i, title: entry.title_en || snippet(entry.text_en) || '新条目',
         meta: (entry.section_no || '未编号') + ' · ' + fmtPage(entry.page, entry.page_end),
-        pending: entry.needs_review !== false, action: () => chooseEntry(i)}));
+        pending: entry.needs_review !== false, action: () => chooseEntry(i), match: true}));
     }
     hits = rows.length;
   } else {
@@ -155,7 +157,8 @@ function renderTree() {
       return filter !== 'pending' || (block.kind === 'uncertain' && !reviewed(block));
     });
     const searching = Boolean(query) || filter !== 'all';
-    const visible = new Set(matches.map(block => block.id));
+    const matchesById = new Set(matches.map(block => block.id));
+    const visible = new Set(matchesById);
     for (const block of matches) {
       if (searching) for (const parent of ancestors(block)) visible.add(parent.id);
     }
@@ -168,7 +171,7 @@ function renderTree() {
         meta: names[block.kind] + ' · ' + fmtPage(physicalPage(block)),
         pending: block.kind === 'uncertain' && !reviewed(block),
         expandable: (children.get(block.id) || []).some(child => child.kind !== 'caption'),
-        action: () => chooseSource(block.id)}));
+        action: () => chooseSource(block.id), match: matchesById.has(block.id)}));
     }
     total = treeBlocks.length;
     hits = matches.length;
@@ -715,7 +718,7 @@ $('search').oninput = () => state && renderTree();
 $('search').onkeydown = event => {
   if (event.key !== 'Enter') return;
   event.preventDefault();
-  $('entries').querySelector('.item:not(:has(.tree-mark[data-kind="heading"]))')?.click();
+  $('entries').querySelector('.item[data-search-match="true"]')?.click();
 };
 $('collapse').onclick = () => {
   if (collapsed.size) collapsed.clear();

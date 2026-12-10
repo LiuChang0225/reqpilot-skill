@@ -79,6 +79,7 @@ class TestWorkbench(unittest.TestCase):
             with urllib.request.urlopen(url + "/runtime/pdf.worker.min.mjs") as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers["Content-Type"], "text/javascript")
+                self.assertGreater(len(response.read()), 100_000)
             if BROWSER:
                 self.check_browser(url + "/#token=" + token, workspace)
         finally:
@@ -98,6 +99,7 @@ class TestWorkbench(unittest.TestCase):
             expect(page).to_have_title("ReqPilot Skill · 原文审阅")
             viewer = page.frame_locator("#viewer")
             expect(viewer.locator("canvas")).to_be_visible()
+            expect(viewer.locator(".pdf-text-layer")).to_contain_text("Performance and validation")
             expect(page.locator("#count")).to_have_text("2")
             expect(page.locator("#fields")).to_be_hidden()
             page.get_by_role("button", name="折叠全部", exact=True).click()
@@ -106,7 +108,7 @@ class TestWorkbench(unittest.TestCase):
             page.locator("#search").fill("Electrical acceptance")
             page.locator("#entries button.item").filter(has_text="3.1 Electrical acceptance").click()
             expect(page.locator("#reviewTitle")).to_have_text("3.1 Electrical acceptance")
-            expect(page.locator(".origin-lines").filter(has_text="±2 °C")).to_be_visible()
+            expect(page.locator(".origin-lines").filter(has_text="Ambient tolerance ±2 °C")).to_be_visible()
             expect(page.locator(".origin-lines sup").first).to_have_text("2")
             page.locator("#search").fill("")
             page.locator("[data-filter=visual]").click()
@@ -124,8 +126,8 @@ class TestWorkbench(unittest.TestCase):
             expect(page.get_by_role("dialog")).to_be_visible()
             page.get_by_role("button", name="关闭表格完整视图").click()
             if SCREENSHOT:
-                page.locator("#reviewScroll").evaluate("(node) => { node.scrollTop = 0 }")
-                page.screenshot(path=SCREENSHOT)
+                page.locator(".source-object[data-kind=table]").first.scroll_into_view_if_needed()
+                page.screenshot(path=SCREENSHOT, animations="disabled")
             tables.first.get_by_role("button", name="关联续表 · P2").click()
             expect(page.locator("#sourceInfo")).to_contain_text("P2")
             expect(viewer.get_by_role("spinbutton")).to_have_value("2")

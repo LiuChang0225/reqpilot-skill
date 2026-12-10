@@ -35,9 +35,16 @@ def runtime_asset(name):
 
 
 def save_json(path, obj):
-    temp = path.with_suffix('.tmp')
-    temp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf-8')
-    temp.replace(path)
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                                     prefix=path.name + '.', suffix='.tmp', delete=False) as stream:
+        temp = Path(stream.name)
+        try:
+            json.dump(obj, stream, ensure_ascii=False, indent=2)
+            stream.close()
+            temp.replace(path)
+        finally:
+            stream.close()
+            temp.unlink(missing_ok=True)
 
 
 class Workspace:
@@ -124,7 +131,8 @@ class Workspace:
                 if not f.is_absolute(): figure['file'] = str((self.entries_path.parent/f).resolve())
             self.prepare_links(data)
             report = inspect(self.pdf, data, self.restoration)
-            if report['errors']: raise ValueError('; '.join(report['errors']))
+            errors = [error for error in report['errors'] if error != 'No entries']
+            if errors: raise ValueError('; '.join(errors))
             revision = self.revision + 1
             latest = self.output / f'entries-r{revision:03d}-{self.token[:8]}.json'
             save_json(latest, data)
@@ -161,6 +169,7 @@ class Workspace:
     def export(self, revision):
         with self.lock:
             if revision != self.revision or self.latest is None: raise ValueError('Save current review first')
+            if not self.data['entries']: raise ValueError('Add at least one matrix entry before exporting')
             self.source_unchanged()
             base = self.latest.stem
             xlsx = self.output / (base + '_DRAFT.xlsx')
@@ -182,7 +191,11 @@ def handler(ws):
             self.send_header('Cache-Control',(extra or {}).get('Cache-Control','no-store')); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','no-referrer')
             for k,v in (extra or {}).items():
                 if k != 'Cache-Control': self.send_header(k,v)
-            self.end_headers(); self.wfile.write(content)
+            try:
+                self.end_headers()
+                self.wfile.write(content)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # A PDF.js range request can cancel a full response after inspecting its headers.
         def do_GET(self):
             u=urlparse(self.path); q=parse_qs(u.query)
             if u.path in STATIC:
