@@ -1,0 +1,171 @@
+{
+  "schema": "reqpilot-skill/entries@2",
+  "source": {
+    "pdf": "sample_spec.pdf",
+    "title": "Exhaust Gas Sensor - Technical Requirements",
+    "doc_no": "STD9001",
+    "revision": "A",
+    "language": "en",
+    "pdf_type": "mixed",
+    "pages": 5
+  },
+  "profile": "bilingual",
+  "extractor": {
+    "tool": "make_sample.py",
+    "needs_review": false
+  },
+  "figures": [
+    {
+      "id": "Fig1",
+      "caption": "Temperature profile",
+      "page": 4,
+      "entry_ref": "3.1",
+      "file": "figures/fig_temperature.png"
+    }
+  ],
+  "detail_tables": [
+    {
+      "sheet": "TB1_Signal",
+      "table_no": "TB1",
+      "caption": "Signal definition",
+      "source_page": 3,
+      "entry_ref": "2.2",
+      "columns": [
+        "Byte",
+        "Signal",
+        "Range"
+      ],
+      "rows": [
+        [
+          "0",
+          "Sensor status",
+          "0 to 3"
+        ],
+        [
+          "1",
+          "NOx value",
+          "0 to 3000 ppm"
+        ],
+        [
+          "2",
+          "Supply voltage",
+          "9 to 32 V"
+        ]
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "section_no": "1.0",
+      "level": 1,
+      "page": 2,
+      "title_en": "Scope",
+      "title_zh": "范围",
+      "text_en": "This specification defines the requirements for the exhaust gas sensor used in the aftertreatment system.",
+      "text_zh": "本规范规定了用于后处理系统的排气传感器要求。",
+      "locator": "p2 ¶1"
+    },
+    {
+      "section_no": "1.1",
+      "level": 2,
+      "page": 2,
+      "title_en": "General",
+      "title_zh": "总则",
+      "text_en": "All values in this document are valid at an ambient temperature of 23 degrees C unless stated otherwise.",
+      "text_zh": "除另有说明外，本文件所有数值均在环境温度 23 摄氏度 下有效。",
+      "locator": "p2 ¶3"
+    },
+    {
+      "section_no": "2.0",
+      "level": 1,
+      "page": 3,
+      "title_en": "Performance",
+      "title_zh": "性能",
+      "text_en": "Performance requirements depend on the mounting position of the sensor.",
+      "text_zh": "性能要求取决于传感器的安装位置。",
+      "locator": "p3 ¶1"
+    },
+    {
+      "section_no": "2.1",
+      "level": 2,
+      "page": 3,
+      "title_en": "Measuring range and accuracy",
+      "title_zh": "量程与精度",
+      "text_en": "Measurement range is 0 to 3000 ppm for both mounting positions.",
+      "text_zh": "两种安装位置的测量范围均为 0 至 3000 ppm。",
+      "locator": "p3 ¶3"
+    },
+    {
+      "section_no": "2.1-1",
+      "level": 3,
+      "page": 3,
+      "title_en": "Accuracy at ATS mounting position",
+      "title_zh": "ATS 安装位置的精度",
+      "text_en": "Accuracy is +/- 3 ppm in the range 0 to 100 ppm when the sensor is mounted at the ATS.",
+      "text_zh": "传感器安装在 ATS 时，在 0 至 100 ppm 范围内精度为 +/- 3 ppm。",
+      "locator": "p3 ¶4"
+    },
+    {
+      "section_no": "2.1-2",
+      "level": 3,
+      "page": 3,
+      "title_en": "Accuracy at EO mounting position",
+      "title_zh": "EO 安装位置的精度",
+      "text_en": "Accuracy is +/- 5 ppm in the range 0 to 100 ppm when the sensor is mounted at the EO.",
+      "text_zh": "传感器安装在 EO 时，在 0 至 100 ppm 范围内精度为 +/- 5 ppm。",
+      "locator": "p3 ¶5"
+    },
+    {
+      "section_no": "2.2",
+      "level": 2,
+      "page": 3,
+      "title_en": "Signal interface",
+      "title_zh": "信号接口",
+      "text_en": "The sensor signals are defined in Table 1.",
+      "text_zh": "传感器信号的字节定义见表 1。",
+      "locator": "p3 ¶6",
+      "table_ref": "TB1_Signal"
+    },
+    {
+      "section_no": "3.0",
+      "level": 1,
+      "page": 4,
+      "title_en": "Environmental",
+      "title_zh": "环境",
+      "text_en": "Environmental requirements are verified according to Table 2.",
+      "text_zh": "环境要求按表 2 进行验证。",
+      "locator": "p4 ¶1"
+    },
+    {
+      "section_no": "3.1",
+      "level": 2,
+      "page": 4,
+      "title_en": "Temperature cycling",
+      "title_zh": "温度循环",
+      "text_en": "The sensor shall withstand 40 cycles between -40 degrees C and 125 degrees C.",
+      "text_zh": "传感器应承受 -40 摄氏度 至 125 摄氏度 之间的 40 个循环。",
+      "locator": "p4 ¶3",
+      "figure_ref": "Fig1"
+    },
+    {
+      "section_no": "4.0",
+      "level": 1,
+      "page": 5,
+      "title_en": "Documentation",
+      "title_zh": "文档",
+      "text_en": "",
+      "text_zh": "",
+      "locator": "p5"
+    },
+    {
+      "section_no": "4.1",
+      "level": 2,
+      "page": 5,
+      "title_en": "Retention",
+      "title_zh": "留存",
+      "text_en": "Test reports shall be retained for 12 years.",
+      "text_zh": "试验报告应留存 12 年。",
+      "locator": "p5"
+    }
+  ]
+}

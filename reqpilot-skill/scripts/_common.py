@@ -1,0 +1,187 @@
+"""Small helpers shared by every script in this skill."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "assets"
+REFERENCES = ROOT / "references"
+
+CJK_RE = re.compile(r"[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]")
+LATIN_RE = re.compile(r"[A-Za-z]")
+# Numbers with optional decimals, thousands separators, +/-, ranges and units.
+NUMBER_RE = re.compile(
+    r"[+-]?\d+(?:[.,]\d+)*\s*(?:\.\.\.?|\.\.|–|—|-|to)\s*[+-]?\d+(?:[.,]\d+)*"
+    r"|[+-]?\d+(?:[.,]\d+)*"
+)
+# A clause number such as 2 / 2.1 / 3.3.1, or an appendix tag such as APP1 / INTRO
+SECTION_RE = re.compile(r"^\d+(?:\.\d+)*$")
+SOURCE_ID_RE = re.compile(r"^(?:\d+(?:\.\d+)*|[A-Z]+[0-9]*)$")
+# An atomic split number: 2.1-1 / 3.3.1-5 / APP1-2 / INTRO-1
+ATOMIC_RE = re.compile(r"^([A-Z]*\d[\dA-Z.]*|[A-Z]+)-(\d+)$")
+
+
+# ---------------------------------------------------------------- dependencies
+def require(*modules) -> None:
+    """Fail fast with a readable message instead of a traceback."""
+    missing = []
+    for name in modules:
+        try:
+            __import__(name)
+        except ImportError:
+            missing.append(name)
+    if missing:
+        sys.exit(
+            "缺少依赖: " + ", ".join(missing) + "\n"
+            "请先安装: python -m pip install pymupdf openpyxl pillow"
+        )
+
+
+# ---------------------------------------------------------------------- text
+def normalize(text: str) -> str:
+    """Normalise for verbatim comparison: NFKC, collapse spaces, unify dashes."""
+    if not text:
+        return ""
+    text = unicodedata.normalize("NFKC", text)
+    text = text.replace("–", "-").replace("—", "-").replace("−", "-")
+    text = text.replace("“", '"').replace("”", '"')
+    text = text.replace("‘", "'").replace("’", "'")
+    # de-hyphenate line breaks produced by the PDF extractor
+    text = re.sub(r"-\s*\n\s*", "-", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip().lower()
+
+
+def cjk_ratio(text: str) -> float:
+    if not text:
+        return 0.0
+    cjk = len(CJK_RE.findall(text))
+    latin = len(LATIN_RE.findall(text))
+    total = cjk + latin
+    return cjk / total if total else 0.0
+
+
+def count_cjk(text: str) -> int:
+    return len(CJK_RE.findall(text or ""))
+
+
+def display_width(text: str) -> int:
+    """Approximate width in character cells (CJK counts double)."""
+    return len(text or "") + count_cjk(text or "")
+
+
+def estimate_rows(text: str, column_width: int) -> int:
+    """How many wrapped lines a string needs in a column of that width."""
+    if not text:
+        return 1
+    lines = 0
+    for part in str(text).split("\n"):
+        lines += max(1, math.ceil(display_width(part) / max(column_width - 1, 4)))
+    return lines
+
+
+def numbers_in(text: str) -> list[str]:
+    """All numeric tokens, used to build the manual spot-check sheet."""
+    return [m.group(0).strip() for m in NUMBER_RE.finditer(text or "")]
+
+
+# ---------------------------------------------------------------------- files
+def load_json(path: str | Path) -> dict:
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def write_json(path: str | Path, data: dict) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=2)
+
+
+def read_text(path: str | Path) -> str:
+    with open(path, "r", encoding="utf-8-sig") as fh:
+        return fh.read()
+
+
+# ----------------------------------------------------------------- sheet names
+_INVALID = re.compile(r"[\\/*?:\[\]]")
+
+
+def safe_sheet_name(raw: str, fallback: str = "Detail") -> str:
+    from _styles import MAX_SHEET_NAME
+
+    name = _INVALID.sub("_", (raw or "").strip()).strip("'")
+    name = name or fallback
+    if len(name) > MAX_SHEET_NAME:
+        name = name[: MAX_SHEET_NAME]
+    return name
+
+
+def col_letter(index: int) -> str:
+    """1-based column index -> letter."""
+    letters = ""
+    while index > 0:
+        index, rem = divmod(index - 1, 26)
+        letters = chr(65 + rem) + letters
+    return letters
+
+
+# ------------------------------------------------------------- section numbers
+def section_parts(section_no: str) -> tuple[str, int] | None:
+    """Return (parent, ordinal) for an atomic number, else None."""
+    match = ATOMIC_RE.match(section_no or "")
+    if not match:
+        return None
+    return match.group(1), int(match.group(2))
+
+
+def is_atomic(section_no: str) -> bool:
+    return bool(ATOMIC_RE.match(section_no or ""))
+
+
+def is_source_number(section_no: str) -> bool:
+    return bool(SECTION_RE.match(section_no or ""))
+
+
+def clean_xlsx_props(path, creator: str = "ReqPilot Skill") -> None:
+    """Neutralise workbook properties so the file carries no tool fingerprint.
+
+    openpyxl stamps `docProps/app.xml` with its own name; to a reviewer that reads
+    as "generated by a script run". Rewrite that field, plus the creation /
+    last-modified author, to the skill name.
+    """
+    import re
+    import shutil
+    import zipfile
+
+    path = Path(path)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "docProps/app.xml":
+                text = data.decode("utf-8")
+                text = re.sub(r"<Application>.*?</Application>",
+                              f"<Application>{creator}</Application>", text)
+                text = re.sub(r"<AppVersion>.*?</AppVersion>", "<AppVersion>1.0</AppVersion>", text)
+                data = text.encode("utf-8")
+            elif item.filename == "docProps/core.xml":
+                text = data.decode("utf-8")
+                text = re.sub(r"(<dc:creator[^>]*>).*?(</dc:creator>)",
+                              lambda m: m.group(1) + creator + m.group(2), text)
+                if "<cp:lastModifiedBy" in text:
+                    text = re.sub(r"(<cp:lastModifiedBy[^>]*>).*?(</cp:lastModifiedBy>)",
+                                  lambda m: m.group(1) + creator + m.group(2), text)
+                else:
+                    text = text.replace("</cp:coreProperties>",
+                                        f"<cp:lastModifiedBy>{creator}</cp:lastModifiedBy>"
+                                        "</cp:coreProperties>")
+                data = text.encode("utf-8")
+            dst.writestr(item, data)
+    shutil.move(str(temp), str(path))

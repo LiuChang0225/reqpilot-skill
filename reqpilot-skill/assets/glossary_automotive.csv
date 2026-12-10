@@ -1,0 +1,58 @@
+term_en,term_zh,forbidden_zh,notes
+sensor,传感器,感应器,统一用“传感器”
+aftertreatment system,后处理系统,,排放后处理总成统一译法
+mounting position,安装位置,安装位,对 ATS/EO 等安装方式统一
+ambient temperature,环境温度,,与 storage temperature 区分
+measurement range,测量范围,量程范围,与 measuring range 同义，统一用“测量范围”
+accuracy,精度,精确度,精度类指标统一用“精度”
+measuring range and accuracy,量程与精度,,
+tolerance,公差,,尺寸类偏差
+response time,响应时间,,与 rise time 区分
+supply voltage,供电电压,电源电压,电压类统一
+operating voltage,工作电压,,
+undervoltage,欠压,,与 overvoltage 对称
+overvoltage,过压,,
+quiescent current,静态电流,,休眠/待机电流
+inrush current,浪涌电流,冲击电流,
+short circuit protection,短路保护,,
+reverse polarity protection,反接保护,极性反接保护,统一用“反接保护”
+ground,接地,,与 earth 统一
+shield,屏蔽,,线束屏蔽
+harness,线束,,与 wiring harness 统一
+connector,连接器,插接件,接插件统一用“连接器”
+pin,引脚,,与 terminal 区分
+thread,螺纹,,机械接口
+torque,拧紧力矩,扭矩,装配参数统一用“拧紧力矩”
+hexagon,六角,,外形描述
+CAN ID,报文标识符,,英文原文保留 CAN ID
+baud rate,波特率,,
+message,报文,,CAN/J1939 报文
+signal,信号,,信号定义
+byte,字节,,字节布局
+bit,位,,位定义
+resolution,分辨率,解析度,统一用“分辨率”
+scaling factor,换算系数,缩放系数,
+offset,偏移量,偏置,
+data length,数据长度,,DLC
+cycle time,循环时间,周期时间,
+diagnostic,诊断,,诊断服务
+fault code,故障码,,DTC
+severity,严重度,,与 susceptibility 成对出现
+susceptibility,敏感度,,与 severity 成对出现
+verification,验证,,与 validation 区分
+test report,试验报告,测试报告,统一用“试验报告”
+retention,留存,,文件保存期限
+storage temperature,储存温度,,存放环境
+temperature cycling,温度循环,温度冲击,循环剖面
+thermal shock,温度冲击,,与 temperature cycling 区分
+vibration,振动,,机械负荷
+mechanical shock,机械冲击,,
+EMC,电磁兼容,,保留英文缩写
+degree of protection,防护等级,,IP 等级
+deviation,偏差,,与 exception 区分
+change request,变更申请,,工程变更
+confidential,机密,,保密要求
+supplier,供应商,,与 vendor 统一
+part number,零件号,,与 item number 区分
+drawing,图纸,,工程图纸
+dimension,尺寸,,图纸标注
