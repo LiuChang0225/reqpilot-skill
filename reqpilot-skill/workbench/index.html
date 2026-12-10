@@ -1,381 +1,114 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReqPilot Skill · 需求审阅</title><style>
-/* Vendored selected rules from ReqPilotX packages/workbench-ui/src/styles/index.css and workbench.css, 2e31e75c94fe0b343aa397436736a785bdf923cf. See references/workbench-ui-reuse.md. */
-:root {
-  color-scheme: light;
-  --brand: #00893d;
-  --brand-strong: #006d31;
-  --brand-soft: #e5f3ea;
-  --brand-faint: #f1f8f3;
-  --ink: #18211c;
-  --ink-soft: #3e4942;
-  --muted: #6f7a73;
-  --line: #d9dfda;
-  --line-strong: #bfc9c2;
-  --paper: #ffffff;
-  --paper-raised: #ffffff;
-  --canvas: #f3f5f2;
-  --canvas-deep: #e9ede9;
-  --sidebar: #17211c;
-  --sidebar-raised: #202d26;
-  --sidebar-text: #e8eee9;
-  --warning: #a96700;
-  --warning-soft: #fff3d9;
-  --danger: #b52b2b;
-  --danger-soft: #fce9e7;
-  --info: #176a8a;
-  --info-soft: #e7f3f8;
-  --overlay-text: #1677ff;
-  --overlay-table: #138a51;
-  --overlay-figure: #7d45c6;
-  --overlay-header: #008c95;
-  --overlay-footer: #ad5a00;
-  --overlay-watermark: #64748b;
-  --overlay-unknown: #64748b;
-  --overlay-issue: #d92d20;
-  --shadow: 0 14px 38px rgb(30 47 37 / 8%);
-  --shadow-tight: 0 5px 16px rgb(30 47 37 / 8%);
-  --radius-sm: 5px;
-  --radius: 9px;
-  --radius-lg: 16px;
-  --sidebar-width: 220px;
-  --topbar-height: 58px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
-
-.workspace-app, .source-agent-loop-panel {
-  --ink: #202623; --ink-soft: #414944; --muted: #68716c;
-  --line: #e2e6e3; --line-strong: #c6cec8;
-  --paper: #fff; --paper-raised: #fff;
-  --canvas: #f6f7f6; --canvas-deep: #ecefec;
-  --sidebar: #f5f6f5; --sidebar-raised: #eaeeeb; --sidebar-text: #39443c;
-  --brand: #007f3b; --brand-strong: #006b32; --brand-soft: #e6f2e9; --brand-faint: #f3f8f4;
-  --radius-sm: 7px; --radius: 10px; --topbar-height: 52px;
-}
-
-.button,
-.icon-button,
-.text-button,
-.pdf-fit-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.button {
-  min-height: 38px;
-  padding: 8px 14px;
-}
-
-.button.primary {
-  color: #fff;
-  background: var(--brand);
-  box-shadow: 0 5px 13px color-mix(in srgb, var(--brand) 20%, transparent);
-}
-
-.button.primary:hover:not(:disabled) {
-  background: var(--brand-strong);
-  transform: translateY(-1px);
-}
-
-.button.ghost {
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-  background: var(--paper);
-}
-
-.button.ghost:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  background: var(--canvas);
-}
-
-.button.secondary {
-  border: 1px solid color-mix(in srgb, var(--brand) 38%, var(--line));
-  color: var(--brand-strong);
-  background: var(--brand-faint);
-}
-
-.button.secondary:hover:not(:disabled) {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-}
-
-.button.compact {
-  min-height: 32px;
-  padding: 5px 9px;
-  font-size: 12px;
-}
-
-.icon-button {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-  background: var(--paper);
-}
-
-.icon-button:hover:not(:disabled) {
-  border-color: var(--brand);
-  color: var(--brand);
-  background: var(--brand-faint);
-}
-
-.workspace-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 93%, transparent);
-  backdrop-filter: blur(14px);
-}
-
-.workspace-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.workspace-breadcrumb span,
-.workspace-breadcrumb strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-breadcrumb i {
-  color: var(--line-strong);
-  font-style: normal;
-}
-
-.workspace-breadcrumb strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-toolbar,
-.workflow-header-actions,
-.command-actions,
-.structure-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.split-separator {
-  position: relative;
-  z-index: 3;
-  min-width: 6px;
-  min-height: 0;
-  cursor: col-resize;
-  touch-action: none;
-  background: var(--line);
-}
-
-.split-separator::after {
-  position: absolute;
-  inset: 0 -3px;
-  content: "";
-}
-
-.split-separator:hover,
-.split-separator:focus-visible {
-  background: var(--brand);
-  outline: 0;
-}
-
-.native-hierarchy-tree {
-  grid-column: 1;
-  border-right: 0;
-}
-
-.native-hierarchy-tree > header {
-  position: sticky;
-  z-index: 4;
-  top: 0;
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 9px 7px 12px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--canvas) 94%, transparent);
-  backdrop-filter: blur(8px);
-}
-
-.native-hierarchy-tree-row {
-  display: grid;
-  min-width: 0;
-  grid-template-columns: 26px minmax(0, 1fr);
-  align-items: stretch;
-  padding-left: calc(4px + var(--tree-depth, 0) * 14px);
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
-  background: transparent;
-}
-
-.native-hierarchy-tree-row.is-selected {
-  background: var(--brand-soft);
-}
-
-.native-hierarchy-tree-select {
-  display: grid;
-  min-width: 0;
-  min-height: 56px;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 7px;
-  align-items: center;
-  padding: 6px 8px 6px 2px;
-  border: 0;
-  color: var(--ink-soft);
-  background: transparent;
-  text-align: left;
-}
-
-.native-hierarchy-tree-select:hover {
-  color: var(--ink);
-}
-
-.native-hierarchy-tree-select > svg {
-  color: var(--muted);
-}
-
-.native-hierarchy-tree-row.is-selected .native-hierarchy-tree-select > svg,
-.native-hierarchy-tree-row.is-selected .native-hierarchy-tree-select strong {
-  color: var(--brand-strong);
-}
-
-.native-hierarchy-tree-select > span:not(.native-hierarchy-finding-dot) {
-  display: grid;
-  min-width: 0;
-  gap: 1px;
-}
-
-.native-hierarchy-tree-select strong {
-  color: var(--brand-strong);
-}
-
-.native-hierarchy-tree-select small {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.source-review-tree-toolbar input { width: 100%; min-width: 0; height: 32px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); font-size: 12px; }
-
-.source-review-tree-toolbar .source-review-quick-filters { display: flex; flex-wrap: wrap; gap: 3px; }
-
-.source-review-quick-filters button[aria-pressed="true"] { color: var(--brand); background: var(--brand-soft); font-weight: 650; }
-
-.source-review-filter-result { display: flex !important; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
-
-.workspace-topbar { padding-inline: 20px; background: var(--paper); backdrop-filter: none; }
-
-.workspace-breadcrumb { gap: 10px; font-size: 12px; }
-
-.workspace-toolbar { gap: 4px; flex-shrink: 0; }
-
-.workspace-toolbar .icon-button, .workspace-toolbar .workspace-sync-button { border-color: transparent; background: transparent; box-shadow: none; }
-
-.workspace-toolbar :is(.icon-button, .workspace-sync-button):hover { background: var(--canvas); }
-
-.workspace-app :is(.button, .icon-button) { border-radius: 7px; box-shadow: none; }
-
-.workspace-app .button.ghost { background: transparent; }
-
-.workspace-app .button.primary { font-weight: 600; }
-
-.workspace-app :is(button, summary, a, input, select, textarea):focus-visible, .source-agent-loop-panel :is(button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-
-.workspace-app .requirement-tree-commandbar { min-height: 58px; padding-inline: 18px; background: var(--paper); }
-
-.workspace-app .requirement-tree-title > span { color: var(--muted); font-size: 11px; font-weight: 500; }
-
-.workspace-app .requirement-tree-title > strong { font-size: 14px; }
-
-.workspace-app .native-hierarchy-tree { background: var(--canvas); }
-
-.workspace-app .native-hierarchy-tree > header { background: var(--canvas); backdrop-filter: none; }
-
-.workspace-app .native-hierarchy-tree > header.source-review-tree-toolbar { grid-template-columns: minmax(0, 1fr); justify-content: stretch; min-height: 0; gap: 6px; padding: 8px 10px; }
-
-.workspace-app .source-review-tree-toolbar input { min-height: 32px; border-radius: 6px; padding-inline: 9px; }
-
-.workspace-app .source-review-tree-toolbar input::placeholder { color: var(--muted); }
-
-.workspace-app .source-review-quick-filters { gap: 5px; }
-
-.workspace-app .source-review-quick-filters button { border-radius: 6px; min-height: 28px; }
-
-.workspace-app .native-hierarchy-tree-row { border-bottom-color: transparent; border-radius: 7px; margin: 1px 5px; }
-
-.workspace-app .native-hierarchy-tree-row:hover { background: var(--canvas-deep); }
-
-.workspace-app .native-hierarchy-tree-row.is-selected { background: var(--brand-soft); }
-
-.workspace-app .native-hierarchy-tree-select strong { font-size: 13px; font-weight: 560; line-height: 1.45; }
-
-.workspace-app .native-hierarchy-tree-row.is-selected .native-hierarchy-tree-select strong { font-weight: 650; }
-
-.workspace-app :is(.native-hierarchy-tree-select, .native-hierarchy-tree-toggle) { min-height: 51px; }
-
-.workspace-app .native-hierarchy-tree-select small { font-size: 11px; }
-
-.workspace-app .native-hierarchy-detail { padding: 18px 22px 28px; gap: 18px; }
-
-.workspace-app .source-review-original { font-size: 14px; line-height: 1.85; }
-
-/* Skill-only shell and adapters. No project navigation, runtime settings or React bundle. */
-*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:13px/1.5 var(--font-sans);color:var(--ink);background:var(--canvas)}button,input,select,textarea{font:inherit}button{cursor:pointer;color:inherit}button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}button:hover:not(:disabled){filter:brightness(.98)}.workspace-app{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.workspace-topbar{height:var(--topbar-height);flex:none;gap:18px}.brand{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ink);font-weight:650;font-size:14px}.brand svg{width:27px;height:27px;flex:none}.brand small{font-size:10px;letter-spacing:.05em;color:var(--brand-strong);font-weight:600}.workspace-context-strip{display:flex;align-items:center;gap:15px;min-width:0;flex:1}.workspace-breadcrumb{flex:1}.workspace-breadcrumb strong{font-weight:600}.workspace-toolbar{gap:6px!important}.small{font-size:12px;color:var(--muted)}.mono{font-family:var(--font-mono)}.filename{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52vw}.summary{flex:none;display:flex;align-items:center;gap:18px;min-height:64px;padding:10px 18px;background:var(--paper);border-bottom:1px solid var(--line);flex-wrap:wrap}.requirement-tree-title{display:grid;gap:2px;min-width:0;flex:1}.requirement-tree-title>span{font-size:11px;color:var(--muted)}.requirement-tree-title>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-size:14px}.summary .metric{display:flex;align-items:baseline;gap:5px;white-space:nowrap}.summary .metric strong{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}.summary .metric span{color:var(--muted);font-size:11px}.status{font-size:11px;padding:4px 8px;background:var(--warning-soft);color:var(--warning);border-radius:6px;font-weight:600;white-space:nowrap}.status.pass{color:var(--brand-strong);background:var(--brand-soft)}.status.fail{color:var(--danger);background:var(--danger-soft)}.layout{--workbench-left:280px;--workbench-right:480px;display:grid;grid-template-columns:var(--workbench-left) 6px minmax(360px,1fr) 6px var(--workbench-right);min-height:0;flex:1;overflow:hidden}.panel{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}.heading{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:8px 12px;gap:8px;border-bottom:1px solid var(--line);background:var(--paper)}.heading b{font-size:13px;font-weight:650;color:var(--ink)}.heading .heading-title{display:flex;align-items:center;gap:7px;min-width:0}.heading-title svg{width:17px;height:17px;color:var(--muted);flex:none}.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}.native-hierarchy-tree{border:0;overflow:hidden}.native-hierarchy-tree>header.source-review-tree-toolbar{display:grid;position:static;min-height:0;border-bottom:1px solid var(--line);padding:10px!important;gap:8px!important}.source-review-tree-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}.source-review-tree-heading strong{font-size:13px!important}.source-review-quick-filters{display:flex!important;flex-wrap:wrap;gap:5px}.source-review-quick-filters button{border:1px solid transparent!important;padding:3px 7px!important;font-size:11px!important;white-space:nowrap}.source-review-quick-filters button[aria-pressed=true]{border-color:color-mix(in srgb,var(--brand) 20%,var(--line))!important}.native-hierarchy-tree-row{grid-template-columns:minmax(0,1fr);padding-left:calc(3px + var(--tree-depth,0)*11px);border:0}.native-hierarchy-tree-select{grid-template-columns:16px minmax(0,1fr) auto!important;min-height:51px!important;width:100%;padding:7px 8px!important;gap:7px}.native-hierarchy-tree-select>svg{width:15px;height:15px;flex:none}.native-hierarchy-tree-select>span{min-width:0;display:grid;gap:3px}.native-hierarchy-tree-select strong{font-size:12px!important;white-space:nowrap}.native-hierarchy-tree-select small{font-size:11px!important;font-family:var(--font-mono)}.dot{display:inline-block!important;width:7px;height:7px;border-radius:50%;background:#c18a35;flex:none}.dot.ok{background:var(--brand)}.foot{flex:none;border-top:1px solid var(--line);padding:9px 12px;font-size:11px;color:var(--muted);background:var(--canvas)}.right{background:var(--paper)}.workspace-app .native-hierarchy-detail{padding:0;gap:0}.section{padding:16px 20px;border-bottom:1px solid var(--line)}.section h3{font-size:13px;font-weight:650;margin:0 0 10px}.review-title{margin:4px 0 6px;font-size:17px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}.field{min-width:0;margin:0 0 12px}.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px}.row{display:flex;align-items:flex-start;gap:10px}.row>*{flex:1;min-width:0}.row.buttons{align-items:center;flex-wrap:wrap}.row.buttons>*{flex:none}input,select,textarea{width:100%;min-width:0;background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--radius-sm);color:var(--ink);padding:7px 9px}textarea{resize:vertical;line-height:1.65}input::placeholder,textarea::placeholder{color:var(--muted)}.original-input{background:var(--canvas);line-height:1.8}.notice{padding:10px 12px;background:var(--canvas);border-radius:var(--radius-sm);color:var(--ink-soft);margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.notice.warn{background:var(--warning-soft);color:#805310}.checkline{display:flex;align-items:flex-start;gap:8px;margin:9px 0;font-size:12px;overflow-wrap:anywhere}.checkline input{width:auto;flex:none;margin-top:3px}.checkline span{min-width:0}.linkbutton{border:none;background:none;color:var(--brand-strong);padding:6px 8px}.empty{padding:18px;color:var(--muted)}.hidden,[hidden]{display:none!important}.doc{background:var(--canvas-deep)}.doc .heading{padding-inline:12px}.nav{display:flex;align-items:center;gap:5px}.nav input{width:48px;text-align:center;padding:5px 3px;font-size:12px}.nav .icon-button{width:28px;height:28px}.nav .icon-button svg{width:16px;height:16px}.canvas{padding:18px;flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start}.canvas img{display:block;width:100%;max-width:900px;height:auto;box-shadow:0 2px 10px rgb(30 47 37 / 12%);background:var(--paper);border:1px solid var(--line)}.sourcefoot{flex:none;padding:9px 12px;border-top:1px solid var(--line);background:var(--paper);color:var(--muted);font-size:11px;overflow-wrap:anywhere}.result{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.agent-block{padding:0}.agent-block>summary{padding:13px 20px;cursor:pointer;color:var(--ink-soft);font-weight:600}.agent-block>div{padding:0 20px 16px}.agent-block p{margin:0 0 8px}.skip-link{position:absolute;top:-100px;left:10px;z-index:20;background:var(--paper);padding:8px;color:var(--brand-strong)}.skip-link:focus{top:8px}.button svg,.icon-button svg{flex:none;width:15px;height:15px}.button.compact{font-weight:550}.button.primary{font-weight:600}.profile-label{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--muted)}.profile-label select{width:112px;font-size:12px;padding:5px}.summary #revision{font-size:11px;white-space:nowrap}.split-separator{background:var(--line)}#toast{position:fixed;bottom:16px;right:16px;max-width:min(480px,calc(100vw - 32px));padding:12px 16px;color:white;background:var(--ink);border-radius:var(--radius-sm);box-shadow:var(--shadow-tight);z-index:10;display:none;overflow-wrap:anywhere}
-@media(max-width:1150px){.workspace-topbar{padding-inline:12px}.summary{gap:11px;padding-inline:12px}.summary .metric span{font-size:10px}.summary #revision{display:none}.section{padding:14px}.layout{grid-template-columns:minmax(210px,23%) 4px minmax(290px,1fr) 4px minmax(300px,37%)}.split-separator{min-width:4px;cursor:default;pointer-events:none}.canvas{padding:12px}.brand small{display:none}}
-@media(max-width:850px){.workspace-app{height:auto;min-height:100dvh;overflow:visible}.workspace-topbar{height:auto;min-height:52px;flex-wrap:wrap;padding-block:8px}.workspace-context-strip{flex-basis:100%}.summary .requirement-tree-title{flex-basis:100%}.filename{max-width:90vw}.layout{display:flex;flex-direction:column;overflow:visible}.split-separator{display:none}.native-hierarchy-tree{max-height:320px;min-height:240px}.right{min-height:540px}.right .scroll{overflow:visible}.doc{min-height:560px}.canvas img{max-width:650px}.canvas{max-height:760px}.profile-label select{width:105px}.workspace-toolbar .button{font-size:11px}.summary{min-height:unset}}
-
-</style></head><body><div class="workspace-app">
-<a class="skip-link" href="#reviewPane">跳到条目审阅</a>
-<header class="workspace-topbar"><div class="workspace-context-strip"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512"><g><path d="M 80.81 35.63 A 34 34 0 0 1 35.63 80.81 M 19.19 64.37 A 34 34 0 0 1 64.37 19.19" fill="none" stroke="#000000" stroke-width="6"/><polygon points="86,14 43,43 14,86 57,57" fill="none" stroke="#168653" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="5" fill="#FFFFFF" stroke="#168653" stroke-width="4"/></g></svg> <span>ReqPilot <small>SKILL</small></span></div><div class="workspace-breadcrumb"><span>本地工作空间</span><i>/</i><strong>需求审阅</strong></div></div><div class="workspace-toolbar"><button id="reload" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14-5L3 9"/><path d="M3 3v6h6M4 13a8 8 0 0 0 14 5l3-3"/><path d="M21 21v-6h-6"/></svg> 同步</button><button id="save" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h12l4 4v13a1 1 0 0 1-1 1Z"/><path d="M7 3v7h10V3M7 21v-7h10v7"/></svg> 保存版本</button><button id="export" class="button primary compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg> 导出 Excel 草稿</button></div></header>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ReqPilot Skill · 原文审阅</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <link rel="stylesheet" href="/runtime/table.css">
+  <script type="module" src="/workbench.js"></script>
+</head>
+<body><div class="workspace-app">
+<a class="skip-link" href="#reviewPane">跳到原文审阅</a>
+<header class="workspace-topbar"><div class="workspace-context-strip"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512"><g><path d="M 80.81 35.63 A 34 34 0 0 1 35.63 80.81 M 19.19 64.37 A 34 34 0 0 1 64.37 19.19" fill="none" stroke="#000000" stroke-width="6"/><polygon points="86,14 43,43 14,86 57,57" fill="none" stroke="#168653" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="5" fill="#FFFFFF" stroke="#168653" stroke-width="4"/></g></svg> <span>ReqPilot <small>SKILL</small></span></div><div class="workspace-breadcrumb"><span>本地工作台</span><i>/</i><strong>原文审阅</strong></div></div><div class="workspace-toolbar"><button id="reload" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14-5L3 9"/><path d="M3 3v6h6M4 13a8 8 0 0 0 14 5l3-3"/><path d="M21 21v-6h-6"/></svg> 同步</button><button id="save" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h12l4 4v13a1 1 0 0 1-1 1Z"/><path d="M7 3v7h10V3M7 21v-7h10v7"/></svg> 保存版本</button><button id="export" class="button primary compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg> 导出 Excel 草稿</button></div></header>
 <div class="summary requirement-tree-commandbar"><div class="requirement-tree-title"><span>客户原文 · 只读</span><strong id="filename" class="filename">正在读取本地工作区</strong></div><div id="verdict" class="status">待加载</div><div class="metric"><strong id="count">—</strong><span>条目</span></div><div class="metric"><strong id="reviewed">—</strong><span>已复核</span></div><div class="metric"><strong id="coverage">—</strong><span>已检查页</span></div><div class="metric"><strong id="unmatched">—</strong><span>遗漏候选</span></div><div id="revision" class="small">本地 · 原件只读</div></div>
+
 <main class="layout is-resizable-workbench" id="workbench">
-<section class="panel native-hierarchy-tree" id="treePane" aria-label="需求条目树"><header class="source-review-tree-toolbar"><div class="source-review-tree-heading"><strong><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16M4 10h5m0 0v9m0-5h11m-11 5h11"/></svg> 需求条目</strong><button id="add" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg> 新增</button></div><input type="search" id="search" aria-label="搜索原文条目" placeholder="搜索编号、标题或原文 /"><div class="source-review-quick-filters" aria-label="审阅范围"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="pending" aria-pressed="false">待复核</button><button data-filter="page" aria-pressed="false">当前页</button></div><div class="source-review-filter-result" id="filterResult" role="status"></div></header><div id="entries" class="scroll"></div><div class="foot">草稿 · 原始 PDF 不会修改</div></section><div class="split-separator" role="separator" tabindex="0" aria-label="调整条目树宽度" aria-orientation="vertical" data-side="left"></div>
-<section class="panel right" id="reviewPane" aria-label="条目审阅"><div class="heading"><span class="heading-title"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg><b>条目审阅</b></span><label class="profile-label">输出档位<select id="profile"><option value="mono">单语</option><option value="bilingual">英 → 中</option><option value="bilingual_rev">中 → 英</option><option value="audit">审计版</option></select></label></div><div class="scroll native-hierarchy-detail"><div class="section" id="editor"><div class="small">原文条目 · 可编辑草稿</div><h2 class="review-title" id="reviewTitle">选择条目</h2><div class="small" id="selected">选择左侧条目进行复核</div><div id="fields" class="hidden" style="margin-top:16px"><div class="row"><div class="field"><label>条款编号</label><input id="section_no"></div><div class="field"><label>层级</label><select id="level"><option value="1">章节</option><option value="2">条款</option><option value="3">原子需求</option></select></div></div><div class="row"><div class="field"><label>起始页</label><input id="entryPage" type="number" min="1"></div><div class="field"><label>结束页</label><input id="entryEnd" type="number" min="1"></div></div><div class="field"><label>原文标题</label><input id="title_en"></div><div class="field"><label>原文要求（必须核对，不得改写）</label><textarea id="text_en" rows="5" class="original-input"></textarea></div><div class="field"><label>译文标题</label><input id="title_zh"></div><div class="field"><label>译文正文</label><textarea id="text_zh" rows="4"></textarea></div><div class="field"><label>原文定位备注</label><input id="locator"></div><div class="row buttons"><button id="confirm" class="button primary compact">标记已复核</button><button id="remove" class="button ghost compact">删除草稿条目</button></div></div></div>
-<div class="section"><h3>当前页覆盖核对</h3><div id="pageIssues" class="notice">等待检测</div><div id="candidateDispositions"></div><div class="field"><label>覆盖复核备注（说明遗漏候选、扫描件或空白页处理）</label><textarea id="pageNote" rows="3" placeholder="例如：逐条核对正文，表格已关联…"></textarea></div><button id="confirmPage" class="button secondary compact">确认当前页已人工检查</button><button id="clearPage" class="linkbutton">取消确认</button></div>
-<details class="section agent-block" id="agentPanel"><summary>Agent 协作与质量详情</summary><div><p class="small">工作台不调用模型。将提示词交给当前 Copilot Agent，对照原文修复待办并重新加载其输出。</p><button id="copyPrompt" class="button ghost compact">复制当前任务提示词</button><div class="notice" id="qualityInfo">待检查</div><div class="result" id="result"></div></div></details></div></section><div class="split-separator" role="separator" tabindex="0" aria-label="调整原文宽度" aria-orientation="vertical" data-side="right"></div>
-<section class="panel doc requirement-pdf-pane" id="pdfPane" aria-label="原 PDF"><div class="heading"><span class="heading-title"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg><b>原 PDF</b></span><div class="nav"><button id="prev" class="icon-button" aria-label="上一页"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button><input id="page" aria-label="物理页码" type="number" min="1" value="1"><span class="small" id="pageTotal">/ —</span><button id="next" class="icon-button" aria-label="下一页"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></button></div><button id="locate" class="button ghost compact" title="仅高亮真实文字匹配"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg> 定位</button></div><div class="canvas"><img id="pdfPage" alt="原文 PDF 页面"></div><div class="sourcefoot" id="sourceInfo">本地渲染 · 物理页码 · 不生成虚假锚点</div></section>
-</main><div id="toast" role="status"></div></div>
-<script>
-'use strict'; const $=id=>document.getElementById(id); const token=new URLSearchParams(location.hash.slice(1)).get('token'); let s=null,selected=-1,page=1,dirty=false,seq=0,filterValue='all';
-const fields=['section_no','title_en','title_zh','text_en','text_zh','locator'];
-const text=(id,value)=>$(id).textContent=value; const toast=m=>{text('toast',m);$('toast').style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>$('toast').style.display='none',4500)};
-async function api(path,body){let opt=body?{method:'POST',headers:{'Content-Type':'application/json','X-ReqPilot-Token':token},body:JSON.stringify(body)}:{};let r=await fetch(path+(body?'':'?token='+encodeURIComponent(token)),opt);let d=await r.json();if(!r.ok)throw Error(d.error||'请求失败');return d}
-function entries(){return s.data.entries}function current(){return entries()[selected]}function mark(){dirty=true;text('revision','未保存修改 · '+s.revision);$('export').disabled=true;summary()}
-function summary(){const q=s.quality;let es=entries();text('count',es.length);text('reviewed',es.filter(e=>e.needs_review===false).length);text('coverage',Object.values(s.data.page_reviews||{}).filter(x=>x.checked).length+'/'+q.pages.length);text('unmatched',q.pages.reduce((n,p)=>n+p.unresolved.length,0));text('verdict',dirty?'待重新校验':q.verdict==='PASS'?'来源覆盖检查通过':q.verdict==='FAIL'?'校验失败':'待人工复核');$('verdict').className='status '+(!dirty&&q.verdict==='PASS'?'pass':!dirty&&q.verdict==='FAIL'?'fail':'');text('qualityInfo',dirty?'保存后重新计算质量状态。':(q.errors.concat(q.pending).slice(0,6).join('\n')||'来源覆盖检查通过；Excel 校验将在导出时运行，不代表合规或正式签核。'))}
-function list(){let root=$('entries');root.replaceChildren();let q=$('search').value.trim().toLowerCase(),f=filterValue,matched=0;entries().forEach((e,i)=>{if(q&&!fields.some(k=>String(e[k]||'').toLowerCase().includes(q)))return;if(f==='pending'&&e.needs_review===false)return;if(f==='page'&&!(e.page<=page&&page<=(e.page_end||e.page)))return;matched++;let row=document.createElement('div');row.className='native-hierarchy-tree-row'+(i===selected?' is-selected':'');row.style.setProperty('--tree-depth',Math.max(0,Math.min(2,Number(e.level||2)-1)));let b=document.createElement('button');b.className='item native-hierarchy-tree-select';b.setAttribute('aria-pressed',String(i===selected));let icon=document.createElement('span');icon.innerHTML="<svg class=\"\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 2v6h6M8 13h8m-8 4h8\"/></svg>";let content=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('small');title.textContent=e.title_zh||e.title_en||e.text_en||'新条目';title.title=title.textContent;meta.textContent=(e.section_no||'未编号')+' · P'+e.page+(e.page_end&&e.page_end!==e.page?'–'+e.page_end:'');content.append(title,meta);let dot=document.createElement('i');dot.className='dot'+(e.needs_review===false?' ok':'');dot.title=e.needs_review===false?'已复核（非签核）':'待复核';b.append(icon,content,dot);b.onclick=()=>{selected=i;page=e.page||1;renderEditor();list();document.querySelector('.right .scroll').scrollTop=0;showPage(true)};row.append(b);root.append(row)});text('filterResult','匹配 '+matched+' / '+entries().length+' 条');if(!matched){let n=document.createElement('div');n.className='empty';n.textContent='没有匹配条目';root.append(n)}}
-function renderEditor(){let e=current();$('fields').classList.toggle('hidden',!e);text('selected',e?(e.needs_review===false?'已复核记录（非签核）':'待复核 · 逐字检查原文与译文'):'选择左侧条目进行复核');text('reviewTitle',e?((e.section_no||'未编号')+' · '+(e.title_zh||e.title_en||'新条目')):'选择条目');if(!e)return;for(let k of fields)$(k).value=e[k]||'';$('level').value=e.level||2;$('entryPage').value=e.page||page;$('entryEnd').value=e.page_end||e.page||page;$('confirm').textContent=e.needs_review===false?'取消条目复核':'标记已复核'}
-function pagePanel(){let p=s.quality.pages[page-1];$('page').value=page;text('pageTotal','/ '+s.quality.pages.length);$('prev').disabled=page===1;$('next').disabled=page===s.quality.pages.length;let r=s.data.page_reviews[String(page)]||{};$('pageNote').value=r.note||'';let lines=[p.text_layer?'含文字层':'无文字层 / 可能为空白或扫描页',p.entries+' 个关联条目',p.unmatched.length+' 个未匹配候选（启发式）',...p.unmatched.slice(0,5),r.checked?'已记录人工覆盖复核':'尚未人工复核'];text('pageIssues',lines.join('\n'));$('pageIssues').className='notice '+(!r.checked||p.unresolved.length?'warn':'');let d=$('candidateDispositions');d.replaceChildren();for(let candidate of p.unmatched){let label=document.createElement('label');label.className='checkline';let ck=document.createElement('input');ck.type='checkbox';ck.value=candidate;ck.checked=(r.excluded_candidates||[]).includes(candidate);let t=document.createElement('span');t.textContent='不需单列（须写明依据）：'+candidate;label.append(ck,t);d.append(label)}list()}
-async function showPage(highlight=false){pagePanel();let n=++seq,e=current(),quote=highlight&&e&&e.page<=page&&page<=(e.page_end||e.page)?String(e.text_en||'').trim().slice(0,350):'';let u='/api/page?token='+encodeURIComponent(token)+'&page='+page+'&quote='+encodeURIComponent(quote);try{let r=await fetch(u);if(!r.ok)throw Error('页面渲染失败');let blob=await r.blob();if(n!==seq)return;let old=$('pdfPage').src;$('pdfPage').src=URL.createObjectURL(blob);if(old.startsWith('blob:'))URL.revokeObjectURL(old);let matches=Number(r.headers.get('X-Matches'));text('sourceInfo','物理页 P'+page+' · '+(quote?(matches?'真实文字匹配 '+matches+' 处':'未找到精确文本，需人工定位'):'原始页面 · 只读'))}catch(e){if(n===seq)toast(e.message)}}
-function invalidate(e){e.needs_review=true;for(let p=e.page;p<=(e.page_end||e.page);p++)delete s.data.page_reviews[String(p)];mark();renderEditor();list()}
-for(let k of fields)$(k).addEventListener('change',()=>{let e=current();if(e){e[k]=$(k).value;invalidate(e)}});$('level').onchange=()=>{let e=current();e.level=Number($('level').value);invalidate(e)};
-for(let [id,key] of [['entryPage','page'],['entryEnd','page_end']])$(id).onchange=()=>{let e=current(),oldPage=e.page,oldEnd=e.page_end||e.page;for(let p=oldPage;p<=oldEnd;p++)delete s.data.page_reviews[String(p)];e[key]=Math.max(1,Math.min(s.quality.pages.length,Number($(id).value)||1));if(e.page_end<e.page)e.page_end=e.page;invalidate(e);page=e.page;showPage()};
-$('confirm').onclick=()=>{let e=current();if(!e)return;e.needs_review=e.needs_review===false;mark();renderEditor();list()};$('remove').onclick=()=>{let e=current();if(e&&confirm('删除此草稿条目？原文不受影响。')){for(let p=e.page;p<=(e.page_end||e.page);p++)delete s.data.page_reviews[String(p)];entries().splice(selected,1);selected=-1;mark();renderEditor();list();pagePanel()}};$('add').onclick=()=>{entries().push({section_no:'',level:2,page,page_end:page,title_en:'',title_zh:'',text_en:'',text_zh:'',locator:'',needs_review:true});selected=entries().length-1;invalidate(current());$('section_no').focus()};
-$('profile').onchange=()=>{s.data.profile=$('profile').value;entries().forEach(e=>e.needs_review=true);mark();renderEditor();list()};$('search').oninput=list;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filterValue=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));list()});$('search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector('.item')?.click()}});document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){e.preventDefault();$('search').focus()}});$('prev').onclick=()=>{page=Math.max(1,page-1);showPage()};$('next').onclick=()=>{page=Math.min(s.quality.pages.length,page+1);showPage()};$('page').onchange=()=>{page=Math.max(1,Math.min(s.quality.pages.length,Number($('page').value)||1));showPage()};$('locate').onclick=()=>showPage(true);
-$('confirmPage').onclick=()=>{let note=$('pageNote').value.trim();if(!note){toast('请填写复核备注');return}s.data.page_reviews[String(page)]={checked:true,note,source_sha256:s.quality.source_sha256,excluded_candidates:[...$('candidateDispositions').querySelectorAll('input:checked')].map(x=>x.value)};mark();pagePanel()};$('clearPage').onclick=()=>{delete s.data.page_reviews[String(page)];mark();pagePanel()};
-async function load(){if(dirty&&!confirm('放弃未保存的修改？'))return;try{s=await api('/api/state');dirty=false;selected=-1;page=1;text('filename',s.name);$('profile').value=s.data.profile;text('revision','本地版本 r'+s.revision);$('export').disabled=!s.saved;summary();renderEditor();showPage()}catch(e){toast(e.message)}}
-$('reload').onclick=load;$('save').onclick=async()=>{try{$('save').disabled=true;s=await api('/api/save',{data:s.data,revision:s.revision});dirty=false;text('revision','已保存 r'+s.revision);$('export').disabled=false;summary();renderEditor();pagePanel();toast('已保存新 JSON 版本')}catch(e){toast(e.message)}finally{$('save').disabled=false}};
-$('export').onclick=async()=>{try{$('export').disabled=true;let d=await api('/api/export',{revision:s.revision});$('agentPanel').open=true;text('result','Excel 草稿 · '+d.verdict+'\n'+d.path+'\n质量报告：'+d.report+'\n'+d.errors.concat(d.pending).slice(0,4).join('\n'));toast('已生成草稿，不代表合规批准')}catch(e){toast(e.message)}finally{$('export').disabled=false}};
-$('copyPrompt').onclick=async()=>{let prompt='使用 reqpilot-skill。依据当前原始 PDF 修复需求矩阵草稿，不改动 PDF，不代替人工确认。PDF：'+s.source_path+'\n当前草稿：'+s.entries_path+'\n输出档位 '+s.data.profile+'。待处理问题：\n'+s.quality.errors.concat(s.quality.pending).slice(0,20).join('\n')+'\n将修订写到新的 entries.json，重新启动 workbench 指向该文件。';try{await navigator.clipboard.writeText(prompt);toast('任务提示词已复制')}catch(e){toast('剪贴板不可用，请复制质量问题文本')}};
-
-// Adapted from ReqPilotX SplitWorkbench.tsx at 2e31e75c94fe0b343aa397436736a785bdf923cf: two separators,
-// width bounds, keyboard arrows/Shift, pointer capture, reset and local preferences.
-(function initSplit(){const root=$('workbench'),fallback={left:280,right:480},key='reqpilot-skill:split:v2';let layout={...fallback};try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.right))layout=saved}catch{}const min={left:240,right:280};function commit(next){layout=next;for(const side of ['left','right']){root.style.setProperty('--workbench-'+side,layout[side]+'px');const bar=root.querySelector('[data-side="'+side+'"]');bar.setAttribute('aria-valuemin',min[side]);bar.setAttribute('aria-valuenow',layout[side]);bar.setAttribute('aria-valuemax',Math.max(min[side],root.clientWidth-layout[side==='left'?'right':'left']-402))}try{localStorage.setItem(key,JSON.stringify(layout))}catch{}}function fit(){if(root.clientWidth<=1150)return;let right=Math.max(min.right,Math.min(layout.right,root.clientWidth-min.left-402));let left=Math.max(min.left,Math.min(layout.left,root.clientWidth-right-402));commit({left,right})}function resize(side,n){if(root.clientWidth<=1150)return;let other=side==='left'?'right':'left',max=Math.max(min[side],root.clientWidth-layout[other]-402);commit({...layout,[side]:Math.round(Math.max(min[side],Math.min(max,n)))})}for(const bar of root.querySelectorAll('[data-side]')){const side=bar.dataset.side;bar.addEventListener('pointerdown',e=>{if(root.clientWidth<=1150)return;e.preventDefault();const start=e.clientX,initial=layout[side];bar.setPointerCapture(e.pointerId);function move(m){resize(side,initial+(m.clientX-start)*(side==='left'?1:-1))}function end(){bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',end);bar.removeEventListener('pointercancel',end)}bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',end,{once:true});bar.addEventListener('pointercancel',end,{once:true})});bar.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();resize(side,layout[side]+(e.shiftKey?48:16)*(e.key==='ArrowRight'?1:-1)*(side==='left'?1:-1))});bar.addEventListener('dblclick',()=>{layout={...fallback};fit()})}fit();window.addEventListener('resize',fit)})();
-
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});if(!token)toast('请从 workbench.py 输出的本地地址打开');else load();
-</script></body></html>
+  <section class="panel native-hierarchy-tree" id="treePane" aria-label="原文结构与需求">
+    <header class="source-review-tree-toolbar">
+      <div class="source-review-tree-heading"><strong>文档目录</strong><button id="collapse" class="button ghost compact">折叠全部</button></div>
+      <div class="segmented" aria-label="目录模式">
+        <button id="sourceTab" aria-pressed="true">原文结构</button>
+        <button id="matrixTab" aria-pressed="false">矩阵条目</button>
+      </div>
+      <input type="search" id="search" aria-label="搜索目录" placeholder="搜索原文、编号或译文 /">
+      <div class="source-review-quick-filters" aria-label="内容过滤">
+        <button data-filter="all" aria-pressed="true">全部</button>
+        <button data-filter="page" aria-pressed="false">当前页</button>
+        <button data-filter="visual" aria-pressed="false">表图</button>
+        <button data-filter="pending" aria-pressed="false">待复核</button>
+      </div>
+      <div class="source-review-filter-result" id="filterResult" role="status"></div>
+    </header>
+    <div id="entries" class="scroll"></div>
+    <div class="foot" id="treeFoot">按 PDF 阅读顺序</div>
+  </section>
+  <div class="split-separator" role="separator" tabindex="0" aria-label="调整条目树宽度" aria-orientation="vertical" data-side="left"></div>
+  <section class="panel right" id="reviewPane" aria-label="结构化原文审阅">
+    <header class="heading review-heading">
+      <span class="heading-title"><b id="paneTitle">结构化原文</b></span>
+      <div class="heading-actions">
+        <button class="button ghost compact" id="bilingual" aria-pressed="false">显示译文</button>
+        <button class="button ghost compact" id="add">整理为需求</button>
+      </div>
+    </header>
+    <div class="scroll native-hierarchy-detail" id="reviewScroll">
+      <div class="document-header">
+        <div class="document-context"><span id="objectType">原文阅读</span><span id="selected" class="small"></span></div>
+        <h1 class="review-title" id="reviewTitle">正在载入原文</h1>
+        <div class="document-context"><span id="versionId" class="mono"></span><span id="readingOrder"></span></div>
+        <div id="sourceLinks" class="source-links"></div>
+      </div>
+      <div id="originalObjects" class="document-flow"></div>
+      <section id="sourceReview" class="section" hidden>
+        <details>
+          <summary>原文对象复核</summary>
+          <label for="sourceNote">原文核对或不确定性处置说明</label>
+          <textarea id="sourceNote" rows="2"></textarea>
+          <button id="confirmSource" class="button secondary compact">记录人工复核</button>
+          <button id="clearSource" class="linkbutton">取消确认</button>
+        </details>
+      </section>
+      <section class="section" id="matrixEditor" hidden>
+        <div class="editor-toolbar">
+          <button id="editEntry" class="button ghost compact" aria-expanded="false">编辑矩阵条目</button>
+          <button id="confirm" class="button secondary compact">标记已复核</button>
+        </div>
+        <div id="fields" hidden>
+          <div class="row">
+            <div class="field"><label for="section_no">矩阵编号</label><input id="section_no"></div>
+            <div class="field"><label for="level">层级 / 分类</label><select id="level"><option value="1">章节</option><option value="2">条款</option><option value="3">原子需求</option></select></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="entryPage">起始物理页</label><input id="entryPage" type="number" min="1"></div>
+            <div class="field"><label for="entryEnd">结束物理页</label><input id="entryEnd" type="number" min="1"></div>
+          </div>
+          <div class="field"><label for="title_en">矩阵原文标题</label><input id="title_en"></div>
+          <div class="field"><label for="text_en">矩阵原文摘录</label><textarea id="text_en" class="original-input" rows="4"></textarea></div>
+          <div class="field"><label for="title_zh">译文标题</label><input id="title_zh"></div>
+          <div class="field"><label for="text_zh">译文正文</label><textarea id="text_zh" rows="3"></textarea></div>
+          <div class="field"><label for="locator">原文定位备注</label><input id="locator"></div>
+          <div class="editor-toolbar">
+            <button id="bindSource" class="button ghost compact">关联当前原文对象</button>
+            <button id="splitEntry" class="button ghost compact">在摘录光标处拆分</button>
+            <button id="mergeEntry" class="button ghost compact">合并下一条</button>
+            <button id="remove" class="linkbutton">删除矩阵条目</button>
+          </div>
+        </div>
+      </section>
+      <details class="section audit-panel" id="pageReview">
+        <summary>当前页覆盖核对</summary>
+        <div id="pageIssues" class="notice"></div><div id="candidateDispositions"></div>
+        <div class="field"><label for="pageNote">覆盖复核备注</label><textarea id="pageNote" rows="2"></textarea></div>
+        <button id="confirmPage" class="button secondary compact">确认当前页已人工检查</button>
+        <button id="clearPage" class="linkbutton">取消确认</button>
+      </details>
+      <details class="section audit-panel" id="agentPanel">
+        <summary>Agent 协作与质量详情</summary>
+        <label class="profile-label">输出档位<select id="profile"><option value="mono">单语</option><option value="bilingual">英 → 中</option><option value="bilingual_rev">中 → 英</option><option value="audit">审计版</option></select></label>
+        <div class="notice" id="qualityInfo"></div>
+        <button id="copyPrompt" class="button ghost compact">复制 Copilot 修复任务</button>
+        <div class="result" id="result"></div>
+      </details>
+    </div>
+  </section>
+  <div class="split-separator" role="separator" tabindex="0" aria-label="调整 PDF 宽度" aria-orientation="vertical" data-side="right"></div>
+  <section class="panel doc requirement-pdf-pane" id="pdfPane" aria-label="原始 PDF">
+    <header class="heading">
+      <span class="heading-title"><b>原始 PDF</b><span class="small">只读</span></span>
+      <a id="openPdf" class="button ghost compact" target="_blank" rel="noopener noreferrer">在新标签页打开</a>
+    </header>
+    <iframe id="viewer" title="原始 PDF 查看器" referrerpolicy="no-referrer"></iframe>
+    <div class="sourcefoot" id="sourceInfo" aria-live="polite">正在加载 PDF</div>
+  </section>
+</main><div id="toast" role="status"></div></div></body></html>

@@ -1,14 +1,14 @@
 """Core and optional Chromium smoke tests; no real customer data or network."""
-import argparse, base64, copy, hashlib, json, os, tempfile, threading, unittest, urllib.request, urllib.error
+import argparse, copy, json, os, tempfile, threading, unittest, urllib.request, urllib.error
 from pathlib import Path
 from http.server import ThreadingHTTPServer
 import pymupdf
 from workbench import Workspace, handler
 from quality_gate import inspect
+from test_source_restoration import TestSourceRestoration, engineering_pdf
 
 BROWSER = False
 SCREENSHOT = None
-BRIDGE = False
 
 
 def fixture(root):
@@ -57,40 +57,117 @@ class TestWorkbench(unittest.TestCase):
     def test_06_page_review_and_duplicates(self):
         s=self.ws.state();data=s['data'];data['page_reviews']['1']={'checked':True,'note':'Reviewed physical page; fixture omission deliberately noted.','source_sha256':s['quality']['source_sha256']};q=self.ws.save(data,0)['quality'];self.assertTrue(q['pages'][0]['reviewed']);self.assertTrue(q['pages'][0]['unresolved']);data['entries'].append(copy.deepcopy(data['entries'][0]));self.assertRaises(ValueError,self.ws.save,data,1)
     def test_07_http_and_browser(self):
-        server=ThreadingHTTPServer(('127.0.0.1',0),handler(self.ws));t=threading.Thread(target=server.serve_forever,daemon=True);t.start();url=f'http://127.0.0.1:{server.server_port}'
+        pdf, entries = engineering_pdf(self.root)
+        workspace = Workspace(pdf, entries, self.root / "engineering-review")
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler(workspace))
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        url = f"http://127.0.0.1:{server.server_port}"
+        token = workspace.token
         try:
-            with self.assertRaises(urllib.error.HTTPError) as exc:urllib.request.urlopen(url+'/api/state')
-            self.assertEqual(exc.exception.code,403)
-            with urllib.request.urlopen(url+'/api/state?token='+self.ws.token) as r:self.assertEqual(json.load(r)['name'],self.pdf.name)
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(url + "/api/source.pdf")
+            self.assertEqual(caught.exception.code, 403)
+            with urllib.request.urlopen(url + "/api/source.pdf?token=" + token) as response:
+                self.assertEqual(response.read(), pdf.read_bytes())
+                self.assertEqual(response.headers["Content-Type"], "application/pdf")
+            request = urllib.request.Request(url + "/api/source.pdf?token=" + token,
+                                             headers={"Range": "bytes=0-15"})
+            with urllib.request.urlopen(request) as response:
+                self.assertEqual(response.status, 206)
+                self.assertEqual(response.read(), pdf.read_bytes()[:16])
+            with urllib.request.urlopen(url + "/runtime/pdf.worker.min.mjs") as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers["Content-Type"], "text/javascript")
             if BROWSER:
-                from playwright.sync_api import sync_playwright,expect
-                with sync_playwright() as pw:
-                    path=os.environ.get('CHROMIUM_PATH') or '/usr/bin/chromium'
-                    browser=pw.chromium.launch(executable_path=path if Path(path).exists() else None,headless=True,args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
-                    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                    if BRIDGE:
-                        # In locked-down CI browsers, exercise real UI JS with a test-only
-                        # HTTP bridge to the actual loopback server (not browser networking).
-                        def bridge(path, options):
-                            req=urllib.request.Request(url+path,data=(options.get('body') or '').encode() if options.get('method')=='POST' else None,headers=options.get('headers') or {},method=options.get('method','GET'))
-                            try: response=urllib.request.urlopen(req)
-                            except urllib.error.HTTPError as err: response=err
-                            with response: return {'body':base64.b64encode(response.read()).decode(),'status':response.status,'headers':dict(response.headers)}
-                        page.expose_function('__reqpilot_test_http',bridge)
-                        page.evaluate('t=>{location.hash="token="+t;window.fetch=async(p,o={})=>{const r=await window.__reqpilot_test_http(p,o);return new Response(Uint8Array.from(atob(r.body),c=>c.charCodeAt(0)),{status:r.status,headers:r.headers})}}',self.ws.token)
-                        page.set_content((Path(__file__).resolve().parent.parent/'workbench'/'index.html').read_text(encoding='utf-8'))
-                    else: page.goto(url+'/#token='+self.ws.token)
-                    expect(page.locator('#count')).to_have_text('4');page.locator('.item').first.click();expect(page.locator('#sourceInfo')).to_contain_text('真实文字匹配');expect(page.locator('#text_en')).to_have_value(self.data['entries'][0]['text_en']);page.locator('#confirm').click();expect(page.locator('#reviewed')).to_have_text('1');page.locator('#pageNote').fill('Synthetic page reviewed for browser smoke; omitted response time intentionally visible.');page.locator('#confirmPage').click();page.locator('#save').click();expect(page.locator('#revision')).to_have_text('已保存 r1');expect(page.locator('#coverage')).to_have_text('1/3');page.locator('#next').click();expect(page.locator('#sourceInfo')).to_contain_text('P2');page.locator('#next').click();expect(page.locator('#pageIssues')).to_contain_text('无文字层');page.locator('[data-filter=pending]').click();expect(page.locator('.item')).to_have_count(3);page.locator('[data-filter=all]').click();page.locator('.item').first.click();expect(page.locator('#sourceInfo')).to_contain_text('真实文字匹配');self.assertFalse(errors,errors)
-                    # ReqPilotX layout contract: tree, editable detail, immutable PDF.
-                    x=[page.locator('#'+i).bounding_box()['x'] for i in ('treePane','reviewPane','pdfPane')];self.assertLess(x[0],x[1]);self.assertLess(x[1],x[2])
-                    bar=page.locator('[data-side=left]');w=page.locator('#treePane').bounding_box()['width'];bar.focus();bar.press('ArrowRight');self.assertGreater(page.locator('#treePane').bounding_box()['width'],w);bar.dblclick();self.assertAlmostEqual(page.locator('#treePane').bounding_box()['width'],w,delta=2)
-                    page.locator('#search').fill('voltage');expect(page.locator('.item')).to_have_count(1);page.locator('#search').press('Enter');expect(page.locator('#reviewTitle')).to_contain_text('1.2');page.locator('#search').fill('')
-                    page.set_viewport_size({'width':1024,'height':768});self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));page.set_viewport_size({'width':760,'height':900});self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'));page.set_viewport_size({'width':1440,'height':900});page.locator('.item').first.click();expect(page.locator('#sourceInfo')).to_contain_text('真实文字匹配');self.assertFalse(errors,errors)
-                    if SCREENSHOT:
-                        page.evaluate("document.querySelector('.right .scroll').scrollTop=0;document.getElementById('toast').style.display='none'")
-                        page.screenshot(path=SCREENSHOT,full_page=True)
-                    browser.close()
-        finally:server.shutdown();server.server_close();t.join()
+                self.check_browser(url + "/#token=" + token, workspace)
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()
+
+    def check_browser(self, url, workspace):
+        from playwright.sync_api import sync_playwright, expect
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda e: errors.append(e.text) if e.type == "error" else None)
+            page.goto(url)
+            expect(page).to_have_title("ReqPilot Skill · 原文审阅")
+            viewer = page.frame_locator("#viewer")
+            expect(viewer.locator("canvas")).to_be_visible()
+            expect(page.locator("#count")).to_have_text("2")
+            expect(page.locator("#fields")).to_be_hidden()
+            page.get_by_role("button", name="折叠全部", exact=True).click()
+            expect(page.get_by_role("button", name="展开全部", exact=True)).to_be_visible()
+            page.get_by_role("button", name="展开全部", exact=True).click()
+            page.locator("#search").fill("Electrical acceptance")
+            page.locator("#entries button.item").filter(has_text="3.1 Electrical acceptance").click()
+            expect(page.locator("#reviewTitle")).to_have_text("3.1 Electrical acceptance")
+            expect(page.locator(".origin-lines").filter(has_text="±2 °C")).to_be_visible()
+            expect(page.locator(".origin-lines sup").first).to_have_text("2")
+            page.locator("#search").fill("")
+            page.locator("[data-filter=visual]").click()
+            page.locator("#entries button.item").filter(has_text="Table 3 Electrical").click()
+            tables = page.locator(".source-object[data-kind=table]")
+            expect(tables).to_have_count(2)
+            expect(tables.first.locator("th[colspan='2']")).to_have_text("Acceptance envelope")
+            expect(tables.first.locator("th[rowspan='2']")).to_have_count(2)
+            expect(tables.first.locator("td img")).to_be_visible()
+            expect(tables.first.locator("td img")).to_have_js_property("complete", True)
+            tables.first.get_by_text("9.0", exact=True).click()
+            expect(viewer.locator(".pdf-overlay.is-focus")).to_have_count(1)
+            expect(page.locator("#sourceInfo")).to_contain_text("精确定位")
+            tables.first.get_by_role("button", name="展开表格").click()
+            expect(page.get_by_role("dialog")).to_be_visible()
+            page.get_by_role("button", name="关闭表格完整视图").click()
+            if SCREENSHOT:
+                page.locator("#reviewScroll").evaluate("(node) => { node.scrollTop = 0 }")
+                page.screenshot(path=SCREENSHOT)
+            tables.first.get_by_role("button", name="关联续表 · P2").click()
+            expect(page.locator("#sourceInfo")).to_contain_text("P2")
+            expect(viewer.get_by_role("spinbutton")).to_have_value("2")
+            viewer.get_by_role("button", name="放大", exact=True).click()
+            viewer.get_by_role("button", name="下一页").click()
+            expect(page.locator("#sourceInfo")).to_contain_text("P3")
+            expect(page.locator("article[data-kind=uncertain] .source-crop")).to_be_visible()
+            expect(page.get_by_text("扫描图像没有可核验的文字层", exact=False)).to_be_visible()
+            page.locator("#pageReview summary").click()
+            expect(page.locator("#pageIssues")).to_contain_text("无文字层")
+            page.locator("#matrixTab").click()
+            page.locator("[data-filter=all]").click()
+            page.locator("#entries button.item").filter(has_text="Electrical acceptance").click()
+            page.locator("#bilingual").click()
+            expect(page.locator(".parallel-text").first).to_be_visible()
+            expect(page.locator("#text_en")).to_be_hidden()
+            page.locator("#editEntry").click()
+            expect(page.locator("#text_en")).to_have_value("The actuator shall operate at 9–16 V.")
+            page.locator("#title_zh").fill("执行器电气验收")
+            page.locator("#editEntry").click()
+            page.locator("#confirm").click()
+            page.locator("#save").click()
+            expect(page.locator("#revision")).to_have_text("已保存 r1")
+            page.locator("#export").click()
+            expect(page.locator("#result")).to_contain_text("REVIEW_REQUIRED")
+            self.assertEqual(workspace.data["entries"][0]["title_zh"], "执行器电气验收")
+            self.assertFalse(errors, errors)
+            x = [page.locator("#" + pane).bounding_box()["x"] for pane in ("treePane", "reviewPane", "pdfPane")]
+            self.assertLess(x[0], x[1])
+            self.assertLess(x[1], x[2])
+            bar = page.locator("[data-side=left]")
+            width = page.locator("#treePane").bounding_box()["width"]
+            bar.focus()
+            bar.press("ArrowRight")
+            self.assertGreater(page.locator("#treePane").bounding_box()["width"], width)
+            bar.dblclick()
+            self.assertAlmostEqual(page.locator("#treePane").bounding_box()["width"], width, delta=2)
+            for width in (1024, 760):
+                page.set_viewport_size({"width": width, "height": 900})
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+            browser.close()
+
     def test_08_original_builder_integration(self):
         # Executes the actual original repository scripts when overlay is installed.
         scripts=Path(__file__).resolve().parent
@@ -98,4 +175,4 @@ class TestWorkbench(unittest.TestCase):
         s=self.ws.state();self.ws.save(s['data'],0);r=self.ws.export(1);self.assertTrue(Path(r['path']).is_file());self.assertTrue(Path(r['report']).is_file());self.assertTrue(r['path'].endswith('_DRAFT.xlsx'));self.assertIn(r['verdict'],('REVIEW_REQUIRED','FAIL'))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--browser',action='store_true');p.add_argument('--screenshot');p.add_argument('--http-bridge',action='store_true');a=p.parse_args();BROWSER=a.browser;SCREENSHOT=a.screenshot;BRIDGE=a.http_bridge;unittest.main(argv=['test_workbench.py'],verbosity=2)
+    p=argparse.ArgumentParser();p.add_argument('--browser',action='store_true');p.add_argument('--screenshot');a=p.parse_args();BROWSER=a.browser;SCREENSHOT=a.screenshot;unittest.main(argv=['test_workbench.py'],verbosity=2)

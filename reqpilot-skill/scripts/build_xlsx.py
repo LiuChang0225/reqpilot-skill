@@ -250,6 +250,8 @@ def _main(wb: Workbook, data: dict, profile: str, base_dir: Path) -> tuple[int, 
 
         for key in keys:
             cell = ws.cell(row=row, column=col_index[key], value=values.get(key))
+            if cell.data_type == "f":
+                cell.data_type = "s"
             cell.font = font
             cell.alignment = _align(key)
             cell.border = BORDER_ALL
@@ -502,7 +504,7 @@ def _change_history(wb: Workbook) -> None:
 
 
 # ------------------------------------------------------------------- assembly
-def build_workbook(data: dict, profile: str, base_dir: Path) -> tuple[Workbook, dict]:
+def build_workbook(data: dict, profile: str, base_dir: Path, restoration: dict | None = None) -> tuple[Workbook, dict]:
     wb = Workbook()
     wb.remove(wb.active)
     stamp = dt.datetime.now()
@@ -526,6 +528,21 @@ def build_workbook(data: dict, profile: str, base_dir: Path) -> tuple[Workbook, 
     _detail_sheets(wb, data)
     _figures(wb, data, base_dir)
     _change_history(wb)
+    if restoration is not None:
+        from quality_gate import trace_rows
+        trace = wb.create_sheet("Source Trace")
+        trace.freeze_panes = "A2"
+        for values in trace_rows(data, restoration):
+            trace.append(values)
+            for cell in trace[trace.max_row]:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
+                cell.alignment = WRAP_TOP
+        trace.auto_filter.ref = trace.dimensions
+        for cell in trace[1]:
+            cell.font, cell.fill = HEADER_FONT, HEADER_FILL
+        for index, width in enumerate((18, 30, 69, 16, 39, 17, 25), 1):
+            trace.column_dimensions[col_letter(index)].width = width
     return wb, stats
 
 
@@ -533,6 +550,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--entries", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--restoration", help="Source-bound restoration JSON for the source trace sheet")
     parser.add_argument("--profile", choices=sorted(PROFILES), default="")
     args = parser.parse_args()
 
@@ -542,7 +560,10 @@ def main() -> int:
     if profile not in PROFILES:
         sys.exit(f"未知的 profile: {profile}")
 
-    wb, stats = build_workbook(data, profile, entries_path.parent)
+    restoration = load_json(Path(args.restoration)) if args.restoration else None
+    if restoration and restoration.get("source_sha256") != data.get("source", {}).get("sha256"):
+        sys.exit("Restoration and entries source PDF SHA-256 differ")
+    wb, stats = build_workbook(data, profile, entries_path.parent, restoration)
 
     missing = 0
     if profile != "mono":

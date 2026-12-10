@@ -11,7 +11,7 @@
 ```bash
 python reqpilot-skill/scripts/workbench.py input.pdf --entries entries.json --outdir review-output
 ```
-省略 `--entries` 时使用原有抽取器生成草稿。工作台仅监听本机，支持 PDF 原文定位、条目编辑、页覆盖核对、保存新版本和 Excel 草稿导出；不调用独立模型或云端服务。
+省略 `--entries` 时使用原有抽取器生成草稿。工作台在本机打开原始 PDF，并按阅读顺序展示可选择的文字、表格、图片和题注。可核对物理页与坐标，按需编辑矩阵条目、保存新版本并导出带来源追踪的 Excel 草稿。安装 Python 依赖即可使用预构建界面。
 
 质量闸门：PASS / REVIEW_REQUIRED / FAIL。技术检查通过不等于产品合规或签核。扫描件和遗漏候选必须有真实人工处置记录。
 

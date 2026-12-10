@@ -23,7 +23,7 @@ description: "将技术规范、客户要求、标准和测试规范 PDF 转为�
 2. 所有条目记录 PDF 物理页（1 起），跨页使用 `page_end`；尽可能记录 `locator`。不自造原文章节或锚点。
 3. 按 `references/output-profiles.md` 的四个档位固定列及表头；双语要求非空译文标题和正文（对应原文非空）。遵循汽车术语表；不要自动改写全局词表。
 4. 复杂表格独立 Sheet，必要时按主题聚合，索引与双向链接；图默认进入 `Figures`，内联时遵循宽度和列档位限制；状态下拉、条件格式、冻结窗格、筛选必须保留。
-5. `entries.json` 是唯一中间数据契约。使用现有 `build_xlsx.py` 生成，不手工编辑模板或绕过校验。对每个交付保留原文、JSON、Excel 与校验结果。
+5. `entries.json` 继续承载矩阵草稿和人工复核。可用工作台生成的 `restoration-<hash>.json` 复用原文对象、阅读顺序、坐标与表格。使用现有 `build_xlsx.py` 生成，不手工编辑模板或绕过校验。对每个交付保留原文、矩阵 JSON、已生成的还原 JSON、Excel 与校验结果。
 6. 质量闸门同时检查来源、覆盖候选、Excel 与 JSON 一致性及旧版验证器。`PASS` 是技术检查，不是合规结论；`REVIEW_REQUIRED` 交付明确标记草稿、列出待人工项；`FAIL` 定向修复，若仍无法修复只能说明阻断并保留明确失败的草稿。不得声称自动校验证明所有需求完整。
 
 ## Tools — choose only what helps

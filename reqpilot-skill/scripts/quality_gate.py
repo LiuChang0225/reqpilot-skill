@@ -14,13 +14,25 @@ def norm(s):
     return re.sub(r'\s+', '', unicodedata.normalize('NFKC', str(s or '')).casefold())
 
 
-def inspect(pdf, data):
+def inspect(pdf, data, restoration=None):
     """Reverse coverage candidates are advisory; all physical pages need review."""
     errors, pending, pages = [], [], []
     digest = hashlib.sha256(Path(pdf).read_bytes()).hexdigest()
     source = data.get('source', {})
     if source.get('sha256') and source['sha256'] != digest:
         errors.append('Source PDF SHA-256 differs from entries.json')
+    blocks = {}
+    if restoration is not None:
+        if restoration.get('source_sha256') != digest:
+            errors.append('Restoration source SHA-256 mismatch')
+        blocks = {block['id']: block for block in restoration.get('blocks', [])}
+        reviews = data.get('source_reviews', {})
+        for block in blocks.values():
+            if block['kind'] != 'uncertain':
+                continue
+            review = reviews.get(block['id'], {})
+            if review.get('source_sha256') != digest or not str(review.get('note', '')).strip():
+                pending.append(f"{block['id']}: source region requires manual review")
     entries = data.get('entries', [])
     if not entries:
         errors.append('No entries')
@@ -35,6 +47,16 @@ def inspect(pdf, data):
             seen.add(sid)
             if not isinstance(p, int) or not isinstance(end, int) or not 1 <= p <= end <= len(doc):
                 errors.append(f'{sid}: invalid source page range')
+            if restoration is not None:
+                ids = e.get('source_ids', [])
+                if not isinstance(ids, list) or any(not isinstance(i, str) or i not in blocks for i in ids):
+                    errors.append(f'{sid}: invalid source object binding')
+                elif ids and type(p) is int and type(end) is int and any(
+                    not any(p <= a['page'] <= end for a in blocks[i]['anchors']) for i in ids
+                ):
+                    errors.append(f'{sid}: source object outside entry page range')
+                elif not ids:
+                    pending.append(f'{sid}: source object binding needs review')
             if e.get('needs_review') is not False:
                 pending.append(f'{sid}: entry needs review')
             if data.get('profile') in ('bilingual','bilingual_rev','audit'):
@@ -62,7 +84,7 @@ def inspect(pdf, data):
     return dict(source_sha256=digest, errors=errors, pending=pending, pages=pages, verdict='FAIL' if errors else 'REVIEW_REQUIRED' if pending else 'PASS')
 
 
-def validate_xlsx(path, data):
+def validate_xlsx(path, data, restoration=None):
     """Ensure emitted cells agree with entries, rather than only checking IDs."""
     from _styles import PROFILES
     from _styles import header_for
@@ -80,21 +102,49 @@ def validate_xlsx(path, data):
     if len(rows) != len(data['entries']):
         errors.append('Workbook row count differs from entries')
     for e, row in zip(data['entries'], rows):
-        for k in ('section_no','title_en','title_zh','text_en','text_zh'):
+        if 'page' in keys:
+            start, end = e.get('page'), e.get('page_end')
+            expected = f'{start}-{end}' if end and end != start else start
+            if row[keys.index('page')] != expected:
+                errors.append(f'{e.get("section_no")}: Excel physical pages differ from entries')
+        for k in ('section_no','title_en','title_zh','text_en','text_zh','locator'):
             if k in keys and str(row[keys.index(k)] or '') != str(e.get(k) or ''):
                 errors.append(f'{e.get("section_no")}: Excel {k} differs from entries')
+    if restoration is not None:
+        expected = list(trace_rows(data, restoration))
+        if 'Source Trace' not in wb.sheetnames:
+            errors.append('Workbook source trace sheet is missing')
+        elif list(wb['Source Trace'].values) != expected:
+            errors.append('Workbook source trace differs from restoration and entries')
     wb.close()
     return errors
+
+
+def trace_rows(data, restoration):
+    yield ('Clause', 'Source object', 'PDF SHA-256', 'Physical page', 'Bounds (pt)', 'Precision', 'Review binding')
+    blocks = {b['id']: b for b in restoration['blocks']}
+    digest = restoration['source_sha256']
+    for entry in data['entries']:
+        ids = entry.get('source_ids', [])
+        if not ids:
+            yield (entry['section_no'], None, digest, entry.get('page'), None, 'unlocated', 'review-required')
+        for identity in ids:
+            for anchor in blocks[identity]['anchors']:
+                bbox = anchor.get('bbox')
+                yield (entry['section_no'], identity, digest, anchor['page'],
+                       ', '.join(str(n) for n in bbox) if bbox else None,
+                       anchor['precision'], entry.get('source_binding') or None)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--pdf', required=True); p.add_argument('--entries', required=True)
-    p.add_argument('--xlsx'); p.add_argument('--out', required=True)
+    p.add_argument('--xlsx'); p.add_argument('--restoration'); p.add_argument('--out', required=True)
     a = p.parse_args(); data = json.loads(Path(a.entries).read_text(encoding='utf-8'))
-    result = inspect(a.pdf, data)
+    restoration = json.loads(Path(a.restoration).read_text(encoding='utf-8')) if a.restoration else None
+    result = inspect(a.pdf, data, restoration)
     if a.xlsx:
-        result['errors'] += validate_xlsx(a.xlsx, data)
+        result['errors'] += validate_xlsx(a.xlsx, data, restoration if not result['errors'] else None)
         run = subprocess.run([sys.executable, str(Path(__file__).with_name('validate_matrix.py')), '--pdf', a.pdf, '--entries', a.entries, '--xlsx', a.xlsx], capture_output=True, text=True, encoding='utf-8', errors='replace')
         result['legacy_validation'] = run.stdout + run.stderr
         if run.returncode: result['errors'].append('Existing validator failed')
