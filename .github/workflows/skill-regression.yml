@@ -1,0 +1,31 @@
+name: Skill regression
+on:
+  push:
+    branches: [main, feat/goal-driven-workbench]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  skill:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r reqpilot-skill/requirements.txt
+      - run: python reqpilot-skill/scripts/selftest.py
+      - run: python reqpilot-skill/scripts/test_workbench.py
+      - if: runner.os == 'Linux'
+        run: python -m pip install playwright
+      - if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - if: runner.os == 'Linux'
+        run: python reqpilot-skill/scripts/test_workbench.py --browser
