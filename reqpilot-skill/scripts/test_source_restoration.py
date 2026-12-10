@@ -176,14 +176,25 @@ class TestSourceRestoration(unittest.TestCase):
         cached = workspace.restoration_path.stat().st_mtime_ns
         state = workspace.state()
         self.assertEqual(state["quality"]["verdict"], "REVIEW_REQUIRED")
+        first_table = next(b for b in self.source["blocks"] if b["kind"] == "table")
+        state["data"]["entries"][0]["source_ids"].append(first_table["id"])
         saved = workspace.save(state["data"], 0)
         exported = workspace.export(saved["revision"])
+        self.assertEqual(workspace.export(saved["revision"]), exported)
         self.assertEqual(exported["verdict"], "REVIEW_REQUIRED", exported)
-        workbook = load_workbook(exported["path"], read_only=True, data_only=True)
+        workbook = load_workbook(exported["path"], data_only=True)
         try:
             trace = list(workbook["Source Trace"].values)[1:]
             self.assertEqual({row[3] for row in trace if row[0] == "3.1-1"}, {1, 2})
             self.assertTrue(all(row[2] == workspace.source_hash for row in trace))
+            self.assertIn(first_table["id"], {row[1] for row in trace})
+            grid = workbook["Source " + first_table["id"]]
+            merges = {str(region) for region in grid.merged_cells.ranges}
+            self.assertIn("B3:C3", merges)
+            self.assertIn("A3:A4", merges)
+            self.assertEqual(grid["B3"].value, "Acceptance envelope")
+            self.assertIn("Vibration [g]", {cell.value for row in grid for cell in row})
+            self.assertEqual(len(grid._images), 2)
         finally:
             workbook.close()
         resumed = Workspace(self.pdf, saved["saved"], workspace.output)

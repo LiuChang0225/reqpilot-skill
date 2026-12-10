@@ -21,7 +21,7 @@ The generated restoration is reused by PDF hash, schema and extractor version. T
 
 - Select chapters and objects in **原文结构** or double-click the PDF to locate a source region. Use source chips, zoom and the viewer's focus button to inspect coordinates. Clicking a structured table cell focuses its source rectangle.
 - **显示译文** displays associated matrix translations after the source. **整理为需求** starts a matrix entry from the current source object. Edit the matrix excerpt, classification and translations on demand. To split, place the caret in the excerpt. To merge, review the next matrix row first. Every edit creates a draft until an engineer reviews it.
-- The existing builder and legacy validator remain the matrix engines. Workbench export adds **Source Trace**, mapping matrix rows to the original block IDs, physical pages, bounding boxes, and SHA-256. Both the matrix cell values and trace rows are checked against the two JSON files. Exports are still labeled DRAFT.
+- The existing builder and legacy validator remain the matrix engines. Workbench export adds **Source Trace**, mapping matrix rows to the original block IDs, physical pages, bounding boxes, and SHA-256. Bound source tables also receive an evidence sheet with original cell values, merged regions and physical continuation segments. A single image in an otherwise empty cell is embedded from the PDF. The gate checks the matrix values, trace rows and evidence-grid text against the JSON files. Exports are still labeled DRAFT.
 - `quality_gate.py` returns 0 for PASS, 2 for REVIEW_REQUIRED and 1 for FAIL. Source acceptance and product compliance decisions remain human responsibilities.
 
 ## Restoration boundaries

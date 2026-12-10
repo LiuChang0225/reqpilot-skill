@@ -116,6 +116,21 @@ def validate_xlsx(path, data, restoration=None):
             errors.append('Workbook source trace sheet is missing')
         elif list(wb['Source Trace'].values) != expected:
             errors.append('Workbook source trace differs from restoration and entries')
+        from source_restoration import bound_table_groups
+        for identity, segments in bound_table_groups(data['entries'], restoration).items():
+            sheet = 'Source ' + identity
+            if sheet not in wb.sheetnames:
+                errors.append(f'{identity}: workbook source grid missing')
+                continue
+            first = 3
+            for block in segments:
+                table = block['table']
+                rows = list(wb[sheet].iter_rows(min_row=first, max_row=first + table['rowCount'] - 1,
+                                                max_col=table['columnCount'], values_only=True))
+                for cell in table['cells']:
+                    if str(rows[cell['row']][cell['column']] or '') != cell['text']:
+                        errors.append(f"{cell['id']}: workbook source grid differs from restoration")
+                first += table['rowCount'] + 3
     wb.close()
     return errors
 

@@ -151,7 +151,9 @@ function renderTree() {
   } else {
     const treeBlocks = restoration.blocks.filter(block => block.kind !== 'caption');
     const matches = treeBlocks.filter(block => {
-      if (query && !(titleFor(block) + ' ' + block.text + ' ' + (block.number || '')).toLocaleLowerCase().includes(query)) return false;
+      const searchable = [titleFor(block), block.text, block.number,
+        ...(block.table?.cells || []).map(cell => cell.text)];
+      if (query && !searchable.some(value => String(value || '').toLocaleLowerCase().includes(query))) return false;
       if (filter === 'page' && physicalPage(block) !== page) return false;
       if (filter === 'visual' && !['table', 'figure', 'uncertain'].includes(block.kind)) return false;
       return filter !== 'pending' || (block.kind === 'uncertain' && !reviewed(block));

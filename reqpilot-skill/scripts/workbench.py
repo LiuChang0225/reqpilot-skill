@@ -73,6 +73,16 @@ class Workspace:
         self.restoration = self.load_restoration()
         self.blocks = {block['id']: block for block in self.restoration['blocks']}
         self.data.setdefault('source_reviews', {})
+        previous_engine = self.data.get('restoration', {}).get('engine')
+        if previous_engine and previous_engine != ENGINE:
+            # Block IDs belong to a particular restoration engine. Preserve prior notes
+            # in the old revision and require confirmation against the new object index.
+            self.data['source_reviews'] = {}
+            self.data['page_reviews'] = {}
+            for entry in self.data['entries']:
+                entry.pop('source_ids', None)
+                entry.pop('human_review', None)
+                entry['needs_review'] = True
         self.prepare_links(self.data)
         self.quality = inspect(self.pdf, self.data, self.restoration)
 
@@ -173,14 +183,34 @@ class Workspace:
             self.source_unchanged()
             base = self.latest.stem
             xlsx = self.output / (base + '_DRAFT.xlsx')
-            if xlsx.exists(): raise ValueError('Already exported this revision; save another revision')
-            run = subprocess.run([sys.executable, str(SCRIPTS/'build_xlsx.py'), '--entries', str(self.latest), '--out', str(xlsx), '--profile', self.data['profile'], '--restoration', str(self.restoration_path)], capture_output=True, text=True, encoding='utf-8', errors='replace')
-            if run.returncode: raise ValueError('Build failed: '+run.stderr[-1000:])
             gate = self.output / (base + '_quality.json')
-            run = subprocess.run([sys.executable, str(SCRIPTS/'quality_gate.py'), '--pdf', str(self.pdf), '--entries', str(self.latest), '--xlsx', str(xlsx), '--restoration', str(self.restoration_path), '--out', str(gate)], capture_output=True, text=True, encoding='utf-8', errors='replace')
-            if not gate.exists(): raise ValueError('Validation execution failed: '+run.stderr[-1000:])
+            if not xlsx.exists() or not gate.exists():
+                self.build_export(xlsx, gate)
             result = json.loads(gate.read_text(encoding='utf-8'))
-            return dict(path=str(xlsx), report=str(gate), verdict=result['verdict'], errors=result['errors'], pending=result['pending'])
+            return dict(path=str(xlsx), report=str(gate), verdict=result['verdict'],
+                        errors=result['errors'], pending=result['pending'])
+
+    def build_export(self, xlsx, gate):
+        options = dict(capture_output=True, text=True, encoding='utf-8', errors='replace')
+        source_options = ['--entries', str(self.latest), '--pdf', str(self.pdf),
+                          '--restoration', str(self.restoration_path)]
+        with tempfile.TemporaryDirectory(prefix='xlsx-build-', dir=self.output) as directory:
+            directory = Path(directory)
+            draft, report = directory / xlsx.name, directory / gate.name
+            run = subprocess.run([sys.executable, str(SCRIPTS/'build_xlsx.py'), *source_options,
+                                  '--out', str(draft), '--profile', self.data['profile']], **options)
+            if run.returncode:
+                raise ValueError('Build failed: ' + run.stderr[-1000:])
+            run = subprocess.run([sys.executable, str(SCRIPTS/'quality_gate.py'), *source_options,
+                                  '--xlsx', str(draft), '--out', str(report)], **options)
+            if not report.is_file():
+                raise ValueError('Validation execution failed: ' + run.stderr[-1000:])
+            self.source_unchanged()
+            verification = directory / (draft.stem + '_verification.md')
+            if verification.is_file():
+                verification.replace(self.output / verification.name)
+            draft.replace(xlsx)
+            report.replace(gate)
 
 
 def handler(ws):

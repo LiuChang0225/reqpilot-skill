@@ -126,17 +126,8 @@ class TestWorkbench(unittest.TestCase):
             expect(page.get_by_role("dialog")).to_be_visible()
             page.get_by_role("button", name="关闭表格完整视图").click()
             if SCREENSHOT:
-                page.locator(".source-object[data-kind=table]").first.scroll_into_view_if_needed()
-                page.screenshot(path=SCREENSHOT, animations="disabled")
-                if os.environ.get("REQPILOT_VISUAL_PROOF") == "1":
-                    # Retain a compact preview for reviewers whose session cannot download Actions ZIPs.
-                    from PIL import Image
-                    preview = io.BytesIO()
-                    with Image.open(SCREENSHOT) as screenshot:
-                        screenshot.convert("RGB").save(preview, "JPEG", quality=76, optimize=True)
-                    encoded = base64.b64encode(preview.getvalue()).decode("ascii")
-                    for offset in range(0, len(encoded), 1800):
-                        print("VISUAL_PROOF " + encoded[offset:offset + 1800], flush=True)
+                tables.first.scroll_into_view_if_needed()
+                self.capture_browser(page, SCREENSHOT, "review")
             tables.first.get_by_role("button", name="关联续表 · P2").click()
             expect(page.locator("#sourceInfo")).to_contain_text("P2")
             expect(viewer.get_by_role("spinbutton")).to_have_value("2")
@@ -145,6 +136,10 @@ class TestWorkbench(unittest.TestCase):
             expect(page.locator("#sourceInfo")).to_contain_text("P3")
             expect(page.locator("article[data-kind=uncertain] .source-crop")).to_be_visible()
             expect(page.get_by_text("扫描图像没有可核验的文字层", exact=False)).to_be_visible()
+            expect(viewer.get_by_role("spinbutton")).to_have_value("3")
+            if SCREENSHOT:
+                path = Path(SCREENSHOT)
+                self.capture_browser(page, path.with_name(path.stem + "-scan.png"), "scan")
             page.locator("#pageReview summary").click()
             expect(page.locator("#pageIssues")).to_contain_text("无文字层")
             page.locator("#matrixTab").click()
@@ -178,6 +173,19 @@ class TestWorkbench(unittest.TestCase):
                 page.set_viewport_size({"width": width, "height": 900})
                 self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
             browser.close()
+
+    @staticmethod
+    def capture_browser(page, path, name):
+        page.screenshot(path=path, animations="disabled")
+        if os.environ.get("REQPILOT_VISUAL_PROOF") == "1":
+            # A compact preview also works in sessions without Actions artifact download access.
+            from PIL import Image
+            preview = io.BytesIO()
+            with Image.open(path) as screenshot:
+                screenshot.convert("RGB").save(preview, "JPEG", quality=76, optimize=True)
+            encoded = base64.b64encode(preview.getvalue()).decode("ascii")
+            for offset in range(0, len(encoded), 1800):
+                print("VISUAL_PROOF " + name + " " + encoded[offset:offset + 1800], flush=True)
 
     def test_08_original_builder_integration(self):
         # Executes the actual original repository scripts when overlay is installed.

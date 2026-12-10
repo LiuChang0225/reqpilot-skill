@@ -454,3 +454,17 @@ def restore(pdf_bytes):
     items, continuations = relate(blocks, pages)
     return {"schema": SCHEMA, "engine": ENGINE, "source_sha256": digest, "pages": pages,
             "blocks": blocks, "items": items, "continuations": continuations}
+
+
+def bound_table_groups(entries, restoration):
+    """Return only the source grids attached to a matrix entry, with physical continuation."""
+    table_blocks = [block for block in restoration["blocks"] if "table" in block]
+    bound_ids = {identity for entry in entries for identity in entry.get("source_ids", [])}
+    logical_ids = {block["table"]["logicalTableId"] for block in table_blocks
+                   if block["id"] in bound_ids}
+    groups = {}
+    for block in table_blocks:
+        logical_id = block["table"]["logicalTableId"]
+        if logical_id in logical_ids:
+            groups.setdefault(logical_id, []).append(block)
+    return groups

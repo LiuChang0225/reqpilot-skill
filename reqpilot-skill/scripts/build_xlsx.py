@@ -504,7 +504,74 @@ def _change_history(wb: Workbook) -> None:
 
 
 # ------------------------------------------------------------------- assembly
-def build_workbook(data: dict, profile: str, base_dir: Path, restoration: dict | None = None) -> tuple[Workbook, dict]:
+def _source_grids(wb, data, restoration, pdf_path):
+    """Place bound source tables in separate evidence sheets with physical segments."""
+    from io import BytesIO
+    import hashlib
+    import pymupdf
+    from source_restoration import bound_table_groups
+
+    groups = bound_table_groups(data["entries"], restoration)
+    if not groups:
+        return {}
+    source = Path(pdf_path).read_bytes() if pdf_path else None
+    if source and hashlib.sha256(source).hexdigest() != restoration["source_sha256"]:
+        raise ValueError("PDF does not match source-table evidence")
+    original = pymupdf.open(stream=source, filetype="pdf") if source else None
+    blocks = {block["id"]: block for block in restoration["blocks"]}
+    targets = {}
+    try:
+        for logical_id, segments in groups.items():
+            ws = wb.create_sheet("Source " + logical_id)
+            ws.freeze_panes = "A3"
+            row = 1
+            for block in segments:
+                table = block["table"]
+                caption = blocks.get(block.get("caption_id"), {}).get("text")
+                title = ws.cell(row, 1, caption or f"Source table · P{table['page']}")
+                title.font = HEADER_FONT
+                title.fill = HEADER_FILL
+                title.alignment = WRAP_TOP
+                targets[block["id"]] = (ws.title, row)
+                ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=table["columnCount"])
+                source_page = ws.cell(row + 1, 1, f"Physical page {table['page']} · {block['id']}")
+                source_page.font = NOTE_FONT
+                first = row + 2
+                for index, width in enumerate(table["columnWidthsPoints"], 1):
+                    dimension = ws.column_dimensions[col_letter(index)]
+                    dimension.width = max(dimension.width, round(min(50, width / 6), 1))
+                for index, height in enumerate(table["rowHeightsPoints"]):
+                    ws.row_dimensions[first + index].height = max(18, height)
+                for item in table["cells"]:
+                    r, c = first + item["row"], 1 + item["column"]
+                    cell = ws.cell(r, c, item["text"])
+                    if cell.data_type == "f":
+                        cell.data_type = "s"
+                    cell.font = HEADER_FONT if item["header"] else L3_FONT
+                    if item["header"]:
+                        cell.fill = HEADER_FILL
+                    cell.alignment, cell.border = WRAP_TOP, BORDER_ALL
+                    if item["rowSpan"] > 1 or item["columnSpan"] > 1:
+                        ws.merge_cells(start_row=r, start_column=c, end_row=r + item["rowSpan"] - 1,
+                                       end_column=c + item["columnSpan"] - 1)
+                    images = item["images"]
+                    if original and len(images) == 1 and not item["text"]:
+                        region = images[0]
+                        crop = pymupdf.Rect(region["bbox"])
+                        page = original[region["page"] - 1]
+                        picture = XLImage(BytesIO(page.get_pixmap(
+                            matrix=pymupdf.Matrix(2, 2), clip=crop, alpha=False,
+                        ).tobytes("png")))
+                        picture.width, picture.height = round(crop.width * 1.33), round(crop.height * 1.33)
+                        ws.add_image(picture, cell.coordinate)
+                row = first + table["rowCount"] + 1
+    finally:
+        if original:
+            original.close()
+    return targets
+
+
+def build_workbook(data: dict, profile: str, base_dir: Path, restoration: dict | None = None, pdf_path: Path | None = None) -> tuple[Workbook, dict]:
     wb = Workbook()
     wb.remove(wb.active)
     stamp = dt.datetime.now()
@@ -531,9 +598,15 @@ def build_workbook(data: dict, profile: str, base_dir: Path, restoration: dict |
     if restoration is not None:
         from quality_gate import trace_rows
         trace = wb.create_sheet("Source Trace")
+        targets = _source_grids(wb, data, restoration, pdf_path)
         trace.freeze_panes = "A2"
         for values in trace_rows(data, restoration):
             trace.append(values)
+            target = targets.get(values[1])
+            if target:
+                link = trace.cell(trace.max_row, 2)
+                link.hyperlink = f"#'{target[0]}'!A{target[1]}"
+                link.font = LINK_FONT
             for cell in trace[trace.max_row]:
                 if cell.data_type == "f":
                     cell.data_type = "s"
@@ -550,7 +623,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--entries", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--restoration", help="Source-bound restoration JSON for the source trace sheet")
+    parser.add_argument("--restoration", help="Source-bound restoration JSON for source evidence sheets")
+    parser.add_argument("--pdf", type=Path, help="Immutable PDF for source-table image evidence")
     parser.add_argument("--profile", choices=sorted(PROFILES), default="")
     args = parser.parse_args()
 
@@ -563,7 +637,7 @@ def main() -> int:
     restoration = load_json(Path(args.restoration)) if args.restoration else None
     if restoration and restoration.get("source_sha256") != data.get("source", {}).get("sha256"):
         sys.exit("Restoration and entries source PDF SHA-256 differ")
-    wb, stats = build_workbook(data, profile, entries_path.parent, restoration)
+    wb, stats = build_workbook(data, profile, entries_path.parent, restoration, args.pdf)
 
     missing = 0
     if profile != "mono":
