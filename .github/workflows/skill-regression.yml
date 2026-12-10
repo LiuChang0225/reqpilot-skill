@@ -23,14 +23,17 @@ jobs:
       - run: python -m pip install -r reqpilot-skill/requirements.txt
       - run: python reqpilot-skill/scripts/selftest.py
       - run: python reqpilot-skill/scripts/test_workbench.py
-      - if: runner.os == 'Linux'
-        run: python -m pip install playwright
+      - run: python -m pip install playwright
       - if: runner.os == 'Linux'
         run: python -m playwright install --with-deps chromium
-      - if: runner.os == 'Linux'
-        run: python reqpilot-skill/scripts/test_workbench.py --browser --screenshot workbench-screenshot.png
-      - if: runner.os == 'Linux' && success()
+      - if: runner.os == 'Windows'
+        run: python -m playwright install chromium
+      - run: python reqpilot-skill/scripts/test_workbench.py --browser --screenshot workbench-screenshot.png
+        env:
+          REQPILOT_VISUAL_PROOF: ${{ runner.os == 'Linux' && '1' || '0' }}
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reqpilot-skill-workbench-ui
+          name: reqpilot-skill-workbench-ui-${{ runner.os }}
           path: workbench-screenshot.png
+          if-no-files-found: ignore

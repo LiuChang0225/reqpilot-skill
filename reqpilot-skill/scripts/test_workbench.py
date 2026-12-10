@@ -1,5 +1,5 @@
 """Core and optional Chromium smoke tests; no real customer data or network."""
-import argparse, copy, json, os, tempfile, threading, unittest, urllib.request, urllib.error
+import argparse, base64, copy, io, json, os, tempfile, threading, unittest, urllib.request, urllib.error
 from pathlib import Path
 from http.server import ThreadingHTTPServer
 import pymupdf
@@ -99,7 +99,7 @@ class TestWorkbench(unittest.TestCase):
             expect(page).to_have_title("ReqPilot Skill · 原文审阅")
             viewer = page.frame_locator("#viewer")
             expect(viewer.locator("canvas")).to_be_visible()
-            expect(viewer.locator(".pdf-text-layer")).to_contain_text("Performance and validation")
+            expect(viewer.locator(".pdf-text-layer.is-native")).to_contain_text("Performance and validation")
             expect(page.locator("#count")).to_have_text("2")
             expect(page.locator("#fields")).to_be_hidden()
             page.get_by_role("button", name="折叠全部", exact=True).click()
@@ -118,7 +118,7 @@ class TestWorkbench(unittest.TestCase):
             expect(tables.first.locator("th[colspan='2']")).to_have_text("Acceptance envelope")
             expect(tables.first.locator("th[rowspan='2']")).to_have_count(2)
             expect(tables.first.locator("td img")).to_be_visible()
-            expect(tables.first.locator("td img")).to_have_js_property("complete", True)
+            expect(tables.first.locator("td img")).not_to_have_js_property("naturalWidth", 0)
             tables.first.get_by_text("9.0", exact=True).click()
             expect(viewer.locator(".pdf-overlay.is-focus")).to_have_count(1)
             expect(page.locator("#sourceInfo")).to_contain_text("精确定位")
@@ -128,6 +128,15 @@ class TestWorkbench(unittest.TestCase):
             if SCREENSHOT:
                 page.locator(".source-object[data-kind=table]").first.scroll_into_view_if_needed()
                 page.screenshot(path=SCREENSHOT, animations="disabled")
+                if os.environ.get("REQPILOT_VISUAL_PROOF") == "1":
+                    # Retain a compact preview for reviewers whose session cannot download Actions ZIPs.
+                    from PIL import Image
+                    preview = io.BytesIO()
+                    with Image.open(SCREENSHOT) as screenshot:
+                        screenshot.convert("RGB").save(preview, "JPEG", quality=76, optimize=True)
+                    encoded = base64.b64encode(preview.getvalue()).decode("ascii")
+                    for offset in range(0, len(encoded), 1800):
+                        print("VISUAL_PROOF " + encoded[offset:offset + 1800], flush=True)
             tables.first.get_by_role("button", name="关联续表 · P2").click()
             expect(page.locator("#sourceInfo")).to_contain_text("P2")
             expect(viewer.get_by_role("spinbutton")).to_have_value("2")
