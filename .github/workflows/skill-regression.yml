@@ -28,4 +28,9 @@ jobs:
       - if: runner.os == 'Linux'
         run: python -m playwright install --with-deps chromium
       - if: runner.os == 'Linux'
-        run: python reqpilot-skill/scripts/test_workbench.py --browser
+        run: python reqpilot-skill/scripts/test_workbench.py --browser --screenshot workbench-screenshot.png
+      - if: runner.os == 'Linux' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reqpilot-skill-workbench-ui
+          path: workbench-screenshot.png
