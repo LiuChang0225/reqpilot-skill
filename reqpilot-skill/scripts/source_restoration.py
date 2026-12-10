@@ -11,7 +11,7 @@ from statistics import median
 import pymupdf
 
 SCHEMA = "reqpilot-skill/restoration@1"
-ENGINE = f"native-layout-1/pymupdf-{pymupdf.VersionBind}"
+ENGINE = f"native-layout-2/pymupdf-{pymupdf.VersionBind}"
 NUMBER = re.compile(r"^(?P<number>(?:[A-Z]\.)?\d+(?:\.\d+)*|[A-Z]\.)(?:[.)])?\s+(?P<title>\S.*)$")
 CAPTION = re.compile(r"^(?P<kind>Fig(?:ure)?\.?|Table|图|表)\s*(?P<number>[A-Z]?\d+(?:[.\-]\d+)*)\b", re.I)
 CONTINUATION = re.compile(r"continu(?:ed|ation)|续表|[（(]续[）)]", re.I)
@@ -256,10 +256,10 @@ def reading_order(layout, blocks):
             if overlap > 12:
                 score = (min(len(left), len(right)), -abs(gutter - width * .5))
                 if not best or score > best[0]:
-                    best = score, gutter
+                    best = score, gutter, max(r[3] for r in right)
     if not best:
         return [b for _, b in sorted(located, key=top_left)] + unlocated, "top-to-bottom"
-    gutter = best[1]
+    _, gutter, right_column_end = best
     split = []
     for rect, block in located:
         lines = block.get("lines", [])
@@ -274,7 +274,17 @@ def reading_order(layout, blocks):
         split.append((rect, block))
     ordered, band = [], []
     for rect, block in sorted(split, key=top_left):
-        if rect[0] < gutter < rect[2]:
+        first = block.get("lines", [{}])[0]
+        chapter = NUMBER.match(first.get("text", "").strip())
+        # A new chapter can return to a single column even when its title is too
+        # short to cross the gutter. Flush both columns before assigning children.
+        next_chapter = (
+            rect[1] > right_column_end + 8
+            and chapter is not None
+            and re.fullmatch(r"[A-Z]|[0-9]+", chapter["number"].rstrip("."))
+            and any(run["bold"] for run in first.get("runs", []))
+        )
+        if rect[0] < gutter < rect[2] or next_chapter:
             ordered.extend(b for _, b in sorted(band, key=lambda item: (
                 item[0][0] >= gutter, *top_left(item))))
             band = []

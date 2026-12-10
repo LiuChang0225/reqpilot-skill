@@ -134,9 +134,19 @@ class TestWorkbench(unittest.TestCase):
             viewer.get_by_role("button", name="放大", exact=True).click()
             viewer.get_by_role("button", name="下一页").click()
             expect(page.locator("#sourceInfo")).to_contain_text("P3")
-            expect(page.locator("article[data-kind=uncertain] .source-crop")).to_be_visible()
+            scan = page.locator("article[data-kind=uncertain] .source-crop")
+            expect(scan).to_be_visible()
+            expect(scan).not_to_have_js_property("naturalWidth", 0)
             expect(page.get_by_text("扫描图像没有可核验的文字层", exact=False)).to_be_visible()
             expect(viewer.get_by_role("spinbutton")).to_have_value("3")
+            viewer.get_by_role("button", name="显示整页", exact=True).click()
+            expect(viewer.get_by_role("button", name="按宽度放大", exact=True)).to_be_visible()
+            frame = page.locator("#viewer").element_handle().content_frame()
+            frame.wait_for_function("""() => {
+                const stage = document.querySelector('.pdf-stage');
+                const canvas = document.querySelector('.pdf-canvas-wrap');
+                return canvas.clientWidth > 0 && canvas.clientWidth <= stage.clientWidth;
+            }""")
             if SCREENSHOT:
                 path = Path(SCREENSHOT)
                 self.capture_browser(page, path.with_name(path.stem + "-scan.png"), "scan")

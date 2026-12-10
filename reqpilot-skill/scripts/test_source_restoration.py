@@ -150,6 +150,9 @@ class TestSourceRestoration(unittest.TestCase):
                             for line in b.get("lines", []) for r in line["runs"]))
         self.assertEqual(self.source["pages"][1]["reading_order"], "two-column-inferred")
         self.assertLess(text.index("Left column record 3"), text.index("Right column record 1"))
+        self.assertLess(text.index("Right column record 3"), text.index("4  Connector annex"))
+        right_end = next(b for b in blocks if "Right column record 3" in b.get("text", ""))
+        self.assertEqual(right_end["parent_id"], headings["3.2"]["id"])
         for block in blocks:
             for anchor in block["anchors"]:
                 self.assertEqual(anchor["source_sha256"], hashlib.sha256(self.pdf_bytes).hexdigest())
