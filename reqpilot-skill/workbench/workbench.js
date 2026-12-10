@@ -7,7 +7,7 @@ const names = {heading: '章节', text: '正文', table: '表格', figure: '图�
 const marks = {heading: '§', text: '¶', table: '▦', figure: '◇', caption: '·', uncertain: '!'};
 const precisionNames = {exact: '精确定位', approximate: '近似定位', unlocated: '未定位'};
 const layouts = {'top-to-bottom': '单栏顺序', 'two-column-inferred': '双栏顺序 · 待核对', scan: '扫描页'};
-let state, restoration, selectedSource, selectedEntry = -1, page = 1;
+let state, restoration, selectedSource, rememberedSource, selectedEntry = -1, page = 1;
 let mode = 'source', filter = 'all', bilingual = false, editing = false, dirty = false, busy = false;
 let index, children, viewerReady = false, focusAnchors = [], tableUnmounts = [];
 const collapsed = new Set();
@@ -240,7 +240,6 @@ function visibleObjects() {
   const block = selected();
   if (mode === 'matrix') {
     const ids = new Set(current()?.source_ids || []);
-    if (block) ids.add(block.id);
     for (const id of [...ids]) {
       const node = index.get(id);
       if (node?.caption_id) ids.add(node.caption_id);
@@ -407,6 +406,7 @@ function chooseSource(id, reveal = true, viewerNavigation = true) {
   const block = index.get(id);
   if (!block) return;
   selectedSource = id;
+  rememberedSource = id;
   for (const parent of ancestors(block)) collapsed.delete(parent.id);
   renderDocument(reveal);
   renderTree();
@@ -422,7 +422,9 @@ function renderEditor(fill = true) {
   if (!entry) return;
   label('confirm', entry.needs_review === false ? '取消条目复核' : '标记已复核');
   $('mergeEntry').disabled = selectedEntry >= entries().length - 1;
-  $('bindSource').disabled = !selected();
+  const binding = index.get(rememberedSource);
+  $('bindSource').disabled = !binding;
+  $('bindSource').title = binding ? titleFor(binding) : '请先在原文结构中选择要关联的对象';
   if (fill) {
     for (const key of fields) $(key).value = entry[key] || '';
     $('level').value = entry.level || 2;
@@ -436,12 +438,13 @@ function chooseEntry(i, edit = false) {
   editing = edit;
   const entry = current();
   const blocks = (entry.source_ids || []).map(id => index.get(id)).filter(Boolean);
-  selectedSource = blocks.find(block => block.kind === 'text')?.id || blocks[0]?.id || selectedSource;
+  selectedSource = blocks.find(block => block.kind === 'text')?.id || blocks[0]?.id;
   renderDocument();
   renderTree();
   renderEditor();
   $('reviewScroll').scrollTop = 0;
-  navigate(entry.page || page, blocks.flatMap(node => node.anchors.map(a => anchorWithKind(a, node))));
+  const anchors = blocks.flatMap(node => node.anchors.map(a => anchorWithKind(a, node)));
+  navigate(entry.page || page, anchors.length ? anchors : [{page: entry.page, precision: 'unlocated'}]);
   if (edit) {
     $('matrixEditor').scrollIntoView({block: 'nearest'});
     $('section_no').focus();
@@ -450,6 +453,7 @@ function chooseEntry(i, edit = false) {
 
 function switchMode(next) {
   mode = next;
+  if (mode === 'source' && !selectedSource) selectedSource = rememberedSource;
   $('sourceTab').setAttribute('aria-pressed', String(mode === 'source'));
   $('matrixTab').setAttribute('aria-pressed', String(mode === 'matrix'));
   label('paneTitle', mode === 'source' ? '结构化原文' : '需求整理');
@@ -603,7 +607,7 @@ $('confirm').onclick = () => {
   renderTree();
 };
 $('bindSource').onclick = () => {
-  const entry = current(), block = selected();
+  const entry = current(), block = index.get(rememberedSource);
   if (!entry || !block) return;
   const number = physicalPage(block);
   entry.page = Math.min(entry.page, number);
@@ -611,8 +615,7 @@ $('bindSource').onclick = () => {
   entry.source_ids = [...new Set([...(entry.source_ids || []), block.id])];
   entry.source_binding = 'human-linked';
   invalidate(entry);
-  renderDocument();
-  renderEditor();
+  chooseEntry(selectedEntry, true);
 };
 $('add').onclick = () => {
   const block = selected();
@@ -714,7 +717,7 @@ $('profile').onchange = () => {
 $('sourceTab').onclick = () => switchMode('source');
 $('matrixTab').onclick = () => {
   switchMode('matrix');
-  if (selectedEntry < 0 && entries().length) chooseEntry(0);
+  if (entries().length) chooseEntry(Math.max(0, selectedEntry));
 };
 $('search').oninput = () => state && renderTree();
 $('search').onkeydown = event => {
@@ -760,6 +763,7 @@ async function load() {
     editing = false;
     selectedEntry = -1;
     selectedSource = undefined;
+    rememberedSource = undefined;
     label('filename', workspace.name);
     $('profile').value = workspace.data.profile;
     label('revision', '本地版本 r' + workspace.revision);

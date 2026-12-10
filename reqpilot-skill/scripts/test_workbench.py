@@ -172,6 +172,12 @@ class TestWorkbench(unittest.TestCase):
             for width in (1024, 760):
                 page.set_viewport_size({"width": width, "height": 900})
                 self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.locator("#editEntry").click()
+            page.locator("#entryPage").fill("3")
+            page.locator("#entryPage").press("Tab")
+            expect(page.locator("#sourceInfo")).to_contain_text("P3 · 未定位")
+            expect(page.locator("#originalObjects .source-object")).to_have_count(0)
             browser.close()
 
     @staticmethod
