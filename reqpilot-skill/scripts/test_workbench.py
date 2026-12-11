@@ -152,6 +152,10 @@ class TestWorkbench(unittest.TestCase):
                 self.capture_browser(page, path.with_name(path.stem + "-scan.png"), "scan")
             page.locator("#pageReview summary").click()
             expect(page.locator("#pageIssues")).to_contain_text("无文字层")
+            page.locator("#pageNote").fill("逐页核对原文、页眉页脚与原文结构，未发现遗漏候选。")
+            page.once("dialog", lambda dialog: dialog.accept())
+            page.get_by_role("button", name="批量确认未复核页", exact=True).click()
+            expect(page.locator("#coverage")).to_have_text("3/3")
             page.locator("#matrixTab").click()
             page.locator("[data-filter=all]").click()
             page.locator("#entries button.item").filter(has_text="Electrical acceptance").click()
@@ -168,6 +172,9 @@ class TestWorkbench(unittest.TestCase):
             page.locator("#export").click()
             expect(page.locator("#result")).to_contain_text("REVIEW_REQUIRED")
             self.assertEqual(workspace.data["entries"][0]["title_zh"], "执行器电气验收")
+            # Editing an entry on page 1 invalidates that page's coverage record; pages 2 and 3 remain.
+            self.assertEqual(sorted(workspace.data["page_reviews"]), ["2", "3"])
+            self.assertIn("第 2 页", workspace.data["page_reviews"]["2"]["note"])
             self.assertFalse(errors, errors)
             x = [page.locator("#" + pane).bounding_box()["x"] for pane in ("treePane", "reviewPane", "pdfPane")]
             self.assertLess(x[0], x[1])
@@ -208,6 +215,31 @@ class TestWorkbench(unittest.TestCase):
         scripts=Path(__file__).resolve().parent
         if not (scripts/'build_xlsx.py').exists() or not (scripts/'validate_matrix.py').exists():self.skipTest('Original repository scripts unavailable in overlay-only environment')
         s=self.ws.state();self.ws.save(s['data'],0);r=self.ws.export(1);self.assertTrue(Path(r['path']).is_file());self.assertTrue(Path(r['report']).is_file());self.assertTrue(r['path'].endswith('_DRAFT.xlsx'));self.assertIn(r['verdict'],('REVIEW_REQUIRED','FAIL'))
+
+    def test_09_margin_and_cover_metadata_are_not_candidates(self):
+        pdf = self.root / 'margins.pdf'
+        doc = pymupdf.open()
+        for number in (1, 2):
+            p = doc.new_page(width=595, height=842)
+            p.insert_text((48, 30), 'ACME DOCUMENT SHALL BE CONTROLLED', fontsize=8)
+            if number == 1:
+                p.insert_text((48, 90), 'ACME-QMS-1234 Technical Specification', fontsize=18)
+                p.insert_text((48, 120), 'Revision: B', fontsize=9)
+                p.insert_text((48, 150), 'Status: released', fontsize=9)
+            p.insert_text((48, 240), f'{number}.1 Temperature', fontsize=13)
+            p.insert_text((48, 270), 'The sensor shall operate from -40 C to +125 C.', fontsize=11)
+            p.insert_text((48, 810), 'The requirement text shall apply.', fontsize=8)
+        doc.save(pdf)
+        doc.close()
+        data = {'source': {'pdf': pdf.name}, 'profile': 'mono', 'entries': [
+            {'section_no': '1.1', 'level': 2, 'page': 1, 'page_end': 1, 'title_en': 'Temperature',
+             'text_en': 'The sensor shall operate from -40 C to +125 C.', 'needs_review': False}]}
+        q = inspect(pdf, data)
+        self.assertEqual(q['pages'][0]['candidates'], 1)
+        self.assertEqual(q['pages'][0]['unmatched'], [])
+        self.assertGreaterEqual(q['pages'][0]['header_footer_excluded'], 2)
+        self.assertGreaterEqual(q['pages'][0]['cover_metadata_excluded'], 2)
+        self.assertTrue(any('shall operate' in line for line in q['pages'][1]['unmatched']))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--browser',action='store_true');p.add_argument('--screenshot');a=p.parse_args();BROWSER=a.browser;SCREENSHOT=a.screenshot;unittest.main(argv=['test_workbench.py'],verbosity=2)

@@ -24,6 +24,10 @@ The generated restoration is reused by PDF hash, schema and extractor version. T
 - The existing builder and legacy validator remain the matrix engines. Workbench export adds **Source Trace**, mapping matrix rows to the original block IDs, physical pages, bounding boxes, and SHA-256. Bound source tables also receive an evidence sheet with original cell values, merged regions and physical continuation segments. A single image in an otherwise empty cell is embedded from the PDF. The gate checks the matrix values, trace rows and evidence-grid text against the JSON files. Exports are still labeled DRAFT.
 - `quality_gate.py` returns 0 for PASS, 2 for REVIEW_REQUIRED and 1 for FAIL. Source acceptance and product compliance decisions remain human responsibilities.
 
+## Page coverage
+
+Page notes are scoped to the PDF hash. The workbench can apply the current note as a template to every unchecked page; `{page}` and `{total}` are substituted, otherwise the physical page number is appended. Editing or re-binding an entry clears coverage records for its page range, so those pages must be reviewed again. The quality gate ignores repeated header/footer text and cover metadata (document number, revision, status, date, large title) when proposing reverse-coverage candidates; excluded lines are counted and listed in `quality.json` for audit.
+
 ## Restoration boundaries
 
 Native ruled tables with recoverable geometry support merges and multilevel header rows. Some borderless tables, vector illustrations and unusual layouts require human judgment. An uncertain grid, scan, or undecodable direction/glyph receives source crop evidence when a region is identifiable. Image-only scans in this local workbench have no automatic OCR. Two-column ordering, inferred style and paragraph continuation remain advisory. Review the PDF before accepting a boundary, header interpretation, reading order or cross-page relationship.

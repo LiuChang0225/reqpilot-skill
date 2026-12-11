@@ -462,6 +462,18 @@ function switchMode(next) {
   renderEditor();
 }
 
+function uncheckedPages() {
+  return state.quality.pages.map(snapshot => snapshot.page)
+    .filter(number => !state.data.page_reviews[String(number)]?.checked);
+}
+
+function pageNoteFrom(template, number) {
+  const total = state.quality.pages.length;
+  const hasPage = template.includes('{page}');
+  const note = template.replaceAll('{page}', String(number)).replaceAll('{total}', String(total));
+  return hasPage ? note : note + `（第 ${number} 页）`;
+}
+
 function renderPageReview() {
   const snapshot = state.quality.pages[page - 1];
   const review = state.data.page_reviews[String(page)] || {};
@@ -470,6 +482,11 @@ function renderPageReview() {
     snapshot.entries + ' 个相关矩阵条目', snapshot.unmatched.length + ' 个遗漏候选',
     review.checked ? '已记录人工覆盖复核' : '尚未人工复核'].join(' · '));
   $('pageIssues').className = 'notice' + (!review.checked || snapshot.unresolved.length ? ' warn' : '');
+  const pendingPages = uncheckedPages();
+  $('confirmUncheckedPages').disabled = !pendingPages.length;
+  label('batchHint', pendingPages.length
+    ? pendingPages.length + ' 页未复核；批量确认会把当前备注作为逐页模板写入。'
+    : '所有页面均已记录人工复核。');
   $('candidateDispositions').replaceChildren(...snapshot.unmatched.map(candidate => {
     const line = el('label', 'checkline');
     const check = el('input');
@@ -696,10 +713,32 @@ $('confirmPage').onclick = () => {
   if (!note) return toast('请填写复核备注');
   state.data.page_reviews[String(page)] = {
     checked: true, note, source_sha256: restoration.source_sha256,
+    recorded_at: new Date().toISOString(),
     excluded_candidates: [...$('candidateDispositions').querySelectorAll('input:checked')].map(input => input.value),
   };
   mark();
   renderPageReview();
+};
+$('confirmUncheckedPages').onclick = () => {
+  const template = $('pageNote').value.trim();
+  if (!template) return toast('请先填写复核备注，作为逐页模板');
+  const targets = uncheckedPages();
+  if (!targets.length) return toast('所有页面均已复核');
+  if (!confirm(`将当前备注作为模板写入 ${targets.length} 个未复核页面。请确认已逐页核对原文。`)) return;
+  const stamp = new Date().toISOString();
+  for (const number of targets) {
+    const previous = state.data.page_reviews[String(number)] || {};
+    state.data.page_reviews[String(number)] = {
+      checked: true,
+      note: pageNoteFrom(template, number),
+      source_sha256: restoration.source_sha256,
+      recorded_at: stamp,
+      excluded_candidates: previous.excluded_candidates || [],
+    };
+  }
+  mark();
+  renderPageReview();
+  toast(`已批量确认 ${targets.length} 页`);
 };
 $('clearPage').onclick = () => {
   delete state.data.page_reviews[String(page)];

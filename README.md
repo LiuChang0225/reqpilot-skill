@@ -2,6 +2,8 @@
 
 将技术规范 / 客户要求 PDF 转成可追溯的 Excel 合规矩阵。可在 GitHub Copilot 等支持 Agent Skills 的宿主中使用，也可选择本地原文审阅工作台。
 
+> 宿主 Agent 需具备视觉识读能力（扫描页、图和复杂表格）。无视觉能力时仅能处理文字型 PDF，技能会先给出限制提醒。
+
 ## 使用
 1. 将 `reqpilot-skill/` 复制到 `.github/skills/reqpilot-skill/`。
 2. 从项目根目录安装依赖：`python -m pip install -r .github/skills/reqpilot-skill/requirements.txt`。

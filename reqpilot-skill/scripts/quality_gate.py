@@ -2,16 +2,45 @@
 PASS is a technical check, not a compliance decision. Candidate detection is heuristic.
 """
 from __future__ import annotations
-import argparse, hashlib, json, re, subprocess, sys, unicodedata
+import argparse, hashlib, json, math, re, subprocess, sys, unicodedata
+from collections import Counter
 from pathlib import Path
 import pymupdf
 from openpyxl import load_workbook
 
 NORMATIVE = re.compile(r'\b(?:shall(?:\s+not)?|must|required|is to be|are to be)\b|必须|不得|应当|不应|应满足|应符合|应能|应具备|应进行', re.I)
+CLAUSE = re.compile(r'^\s*(?:[A-Z]\.)?\d+(?:\.\d+)*[.)]?\s+\S')
+META = re.compile(
+    r'(?i)\b(?:doc(?:ument)?\.?\s*(?:no|number|id)|revision|rev\.?\s*[A-Z0-9]|status|date|draft|'
+    r'confidential|proprietary|internal\s+use|page\s+\d+(?:\s*(?:of|/)\s*\d+)?)\b'
+)
+DOC_ID = re.compile(r'\b[A-Z]{2,}[-\s]?\d{3,}(?:[-\s][A-Z0-9]+)*\b')
 
 
 def norm(s):
     return re.sub(r'\s+', '', unicodedata.normalize('NFKC', str(s or '')).casefold())
+
+
+def page_layout(page):
+    """Text blocks with line boxes, and the page median glyph size for margin heuristics."""
+    blocks, sizes = [], []
+    for raw in page.get_text('dict', sort=True).get('blocks', []):
+        if raw.get('type') != 0:
+            continue
+        lines = []
+        for line in raw.get('lines', []):
+            spans = [span for span in line.get('spans', []) if span.get('text', '').strip()]
+            if not spans:
+                continue
+            text = ' '.join(''.join(span['text'] for span in spans).split())
+            if not text:
+                continue
+            lines.append(dict(text=text, bbox=list(line['bbox']),
+                              size=max(float(span['size']) for span in spans)))
+            sizes.append(float(spans[0]['size']))
+        if lines:
+            blocks.append(dict(bbox=list(raw['bbox']), lines=lines))
+    return blocks, (sorted(sizes)[len(sizes) // 2] if sizes else 0)
 
 
 def inspect(pdf, data, restoration=None):
@@ -39,6 +68,24 @@ def inspect(pdf, data, restoration=None):
     seen = set()
     page_reviews = data.get('page_reviews', {})
     with pymupdf.open(pdf) as doc:
+        layouts = []
+        for page in doc:
+            text_blocks, median = page_layout(page)
+            # Text boxes use unrotated page coordinates; measure margin bands in the same space.
+            unrotated = page.rect * page.derotation_matrix
+            layouts.append(dict(blocks=text_blocks, median=median, has_text=bool(text_blocks),
+                                height=unrotated.height,
+                                top=unrotated.y0 + min(54, unrotated.height * .075),
+                                bottom=unrotated.y1 - min(54, unrotated.height * .075)))
+        # Repeated margin text is a header/footer even when it contains normative wording.
+        margin_counts = Counter()
+        for layout in layouts:
+            for block in layout['blocks']:
+                if block['bbox'][3] <= layout['top'] or block['bbox'][1] >= layout['bottom']:
+                    for line in block['lines']:
+                        margin_counts[norm(line['text'])] += 1
+        repeated = {text for text, count in margin_counts.items()
+                    if text and count >= max(2, math.ceil(len(layouts) * .3))}
         for e in entries:
             sid = e.get('section_no')
             p, end = e.get('page'), e.get('page_end') or e.get('page')
@@ -63,25 +110,48 @@ def inspect(pdf, data, restoration=None):
                 for original, translated in [('title_en','title_zh'),('text_en','text_zh')]:
                     if str(e.get(original) or '').strip() and not str(e.get(translated) or '').strip():
                         pending.append(f'{sid}: missing {translated}')
-        for i, pg in enumerate(doc, 1):
+        for i, layout in enumerate(layouts, 1):
             local = [e for e in entries if isinstance(e.get('page'), int) and e['page'] <= i <= (e.get('page_end') or e['page'])] if not errors else []
             texts = [norm(e.get('text_en')) for e in local if e.get('text_en')]
             joined = ''.join(texts)
-            lines = [re.sub(r'\s+', ' ', s).strip() for s in pg.get_text('text', sort=True).splitlines() if s.strip()]
+            headings = [line['bbox'][1] for block in layout['blocks'] for line in block['lines']
+                        if CLAUSE.match(line['text'])]
+            cover_y = min(headings) if i == 1 and headings else layout['height'] * .5
+            lines, excluded = [], []
+            for block in layout['blocks']:
+                margin = block['bbox'][3] <= layout['top'] or block['bbox'][1] >= layout['bottom']
+                for line in block['lines']:
+                    text, size = line['text'], line['size']
+                    small = bool(layout['median']) and size <= min(9.5, layout['median'] * .9)
+                    if margin and (norm(text) in repeated or META.search(text)
+                                   or (small and len(text) <= 120 and not CLAUSE.match(text))):
+                        excluded.append(dict(text=text[:160], reason='header/footer'))
+                    elif i == 1 and line['bbox'][1] < cover_y and (
+                            META.search(text) or DOC_ID.search(text)
+                            or (layout['median'] and size >= layout['median'] * 1.35)):
+                        excluded.append(dict(text=text[:160], reason='cover metadata'))
+                    else:
+                        lines.append(re.sub(r'\s+', ' ', text).strip())
             candidates = [s for s in lines if NORMATIVE.search(s)]
             missing = [s for s in candidates if norm(s) not in joined]
             review = page_reviews.get(str(i), {})
             checked = review.get('checked') is True and bool(str(review.get('note', '')).strip()) and review.get('source_sha256') == digest
             if not checked:
                 pending.append(f'Page {i}: coverage not manually reviewed')
-            if not lines and not checked:
+            if not layout['has_text'] and not checked:
                 pending.append(f'Page {i}: no text layer; inspect original image/blank page')
             exclusions = review.get('excluded_candidates', []) if checked else []
             unresolved = [candidate for candidate in missing if candidate not in exclusions]
             if unresolved:
                 pending.append(f'Page {i}: {len(unresolved)} unresolved normative candidate(s)')
-            pages.append(dict(page=i, entries=len(local), text_layer=bool(lines), candidates=len(candidates), unmatched=missing, unresolved=unresolved, reviewed=checked))
-    return dict(source_sha256=digest, errors=errors, pending=pending, pages=pages, verdict='FAIL' if errors else 'REVIEW_REQUIRED' if pending else 'PASS')
+            pages.append(dict(page=i, entries=len(local), text_layer=layout['has_text'],
+                              candidates=len(candidates), unmatched=missing, unresolved=unresolved,
+                              reviewed=checked,
+                              header_footer_excluded=sum(1 for item in excluded if item['reason'] == 'header/footer'),
+                              cover_metadata_excluded=sum(1 for item in excluded if item['reason'] == 'cover metadata'),
+                              excluded=excluded))
+    return dict(source_sha256=digest, errors=errors, pending=pending, pages=pages,
+                verdict='FAIL' if errors else 'REVIEW_REQUIRED' if pending else 'PASS')
 
 
 def validate_xlsx(path, data, restoration=None):

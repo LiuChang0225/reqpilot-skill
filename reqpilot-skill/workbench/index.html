@@ -90,9 +90,13 @@
       <details class="section audit-panel" id="pageReview">
         <summary>当前页覆盖核对</summary>
         <div id="pageIssues" class="notice"></div><div id="candidateDispositions"></div>
-        <div class="field"><label for="pageNote">覆盖复核备注</label><textarea id="pageNote" rows="2"></textarea></div>
-        <button id="confirmPage" class="button secondary compact">确认当前页已人工检查</button>
-        <button id="clearPage" class="linkbutton">取消确认</button>
+        <div class="field"><label for="pageNote">覆盖复核备注</label><textarea id="pageNote" rows="2" placeholder="逐页核对原文与页眉页脚；批量确认时作为模板，支持 {page} / {total}"></textarea></div>
+        <div class="row buttons">
+          <button id="confirmPage" class="button secondary compact">确认当前页已人工检查</button>
+          <button id="confirmUncheckedPages" class="button secondary compact">批量确认未复核页</button>
+          <button id="clearPage" class="linkbutton">取消确认</button>
+        </div>
+        <p class="small" id="batchHint">批量确认会把当前备注作为逐页模板写入未复核页；请先实际核对原文。</p>
       </details>
       <details class="section audit-panel" id="agentPanel">
         <summary>Agent 协作与质量详情</summary>
