@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>ReqPilot Skill · 原文审阅</title>
+  <link rel="stylesheet" href="/workbench.css">
+  <link rel="stylesheet" href="/runtime/table.css">
+  <script type="module" src="/workbench.js"></script>
+</head>
+<body><div class="workspace-app">
+<a class="skip-link" href="#reviewPane">跳到原文审阅</a>
+<header class="workspace-topbar"><div class="workspace-context-strip"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512"><g><path d="M 80.81 35.63 A 34 34 0 0 1 35.63 80.81 M 19.19 64.37 A 34 34 0 0 1 64.37 19.19" fill="none" stroke="#000000" stroke-width="6"/><polygon points="86,14 43,43 14,86 57,57" fill="none" stroke="#168653" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="5" fill="#FFFFFF" stroke="#168653" stroke-width="4"/></g></svg> <span>ReqPilot <small>SKILL</small></span></div><div class="workspace-breadcrumb"><span>本地工作台</span><i>/</i><strong>原文审阅</strong></div></div><div class="workspace-toolbar"><button id="reload" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14-5L3 9"/><path d="M3 3v6h6M4 13a8 8 0 0 0 14 5l3-3"/><path d="M21 21v-6h-6"/></svg> 同步</button><button id="save" class="button ghost compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h12l4 4v13a1 1 0 0 1-1 1Z"/><path d="M7 3v7h10V3M7 21v-7h10v7"/></svg> 保存版本</button><button id="export" class="button primary compact"><svg class="" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg> 导出 Excel 草稿</button></div></header>
+<div class="summary requirement-tree-commandbar"><div class="requirement-tree-title"><span>客户原文 · 只读</span><strong id="filename" class="filename">正在读取本地工作区</strong></div><div id="verdict" class="status">待加载</div><div class="metric"><strong id="count">—</strong><span>条目</span></div><div class="metric"><strong id="reviewed">—</strong><span>已复核</span></div><div class="metric"><strong id="coverage">—</strong><span>已检查页</span></div><div class="metric"><strong id="unmatched">—</strong><span>遗漏候选</span></div><div id="revision" class="small">本地 · 原件只读</div></div>
+
+<main class="layout is-resizable-workbench" id="workbench">
+  <section class="panel native-hierarchy-tree" id="treePane" aria-label="原文结构与需求">
+    <header class="source-review-tree-toolbar">
+      <div class="source-review-tree-heading"><strong>文档目录</strong><button id="collapse" class="button ghost compact">折叠全部</button></div>
+      <div class="segmented" aria-label="目录模式">
+        <button id="sourceTab" aria-pressed="true">原文结构</button>
+        <button id="matrixTab" aria-pressed="false">矩阵条目</button>
+      </div>
+      <input type="search" id="search" aria-label="搜索目录" placeholder="搜索原文、编号或译文 /">
+      <div class="source-review-quick-filters" aria-label="内容过滤">
+        <button data-filter="all" aria-pressed="true">全部</button>
+        <button data-filter="page" aria-pressed="false">当前页</button>
+        <button data-filter="visual" aria-pressed="false">表图</button>
+        <button data-filter="pending" aria-pressed="false">待复核</button>
+      </div>
+      <div class="source-review-filter-result" id="filterResult" role="status"></div>
+    </header>
+    <div id="entries" class="scroll"></div>
+    <div class="foot" id="treeFoot">按 PDF 阅读顺序</div>
+  </section>
+  <div class="split-separator" role="separator" tabindex="0" aria-label="调整条目树宽度" aria-orientation="vertical" data-side="left"></div>
+  <section class="panel right" id="reviewPane" aria-label="结构化原文审阅">
+    <header class="heading review-heading">
+      <span class="heading-title"><b id="paneTitle">结构化原文</b></span>
+      <div class="heading-actions">
+        <button class="button ghost compact" id="bilingual" aria-pressed="false">显示译文</button>
+        <button class="button ghost compact" id="add">整理为需求</button>
+      </div>
+    </header>
+    <div class="scroll native-hierarchy-detail" id="reviewScroll">
+      <div class="document-header">
+        <div class="document-context"><span id="objectType">原文阅读</span><span id="selected" class="small"></span></div>
+        <h1 class="review-title" id="reviewTitle">正在载入原文</h1>
+        <div class="document-context"><span id="versionId" class="mono"></span><span id="readingOrder"></span></div>
+        <div id="sourceLinks" class="source-links"></div>
+      </div>
+      <div id="originalObjects" class="document-flow"></div>
+      <section id="sourceReview" class="section" hidden>
+        <details>
+          <summary>原文对象复核</summary>
+          <label for="sourceNote">原文核对或不确定性处置说明</label>
+          <textarea id="sourceNote" rows="2"></textarea>
+          <button id="confirmSource" class="button secondary compact">记录人工复核</button>
+          <button id="clearSource" class="linkbutton">取消确认</button>
+        </details>
+      </section>
+      <section class="section" id="matrixEditor" hidden>
+        <div class="editor-toolbar">
+          <button id="editEntry" class="button ghost compact" aria-expanded="false">编辑矩阵条目</button>
+          <button id="confirm" class="button secondary compact">标记已复核</button>
+        </div>
+        <div id="fields" hidden>
+          <div class="row">
+            <div class="field"><label for="section_no">矩阵编号</label><input id="section_no"></div>
+            <div class="field"><label for="level">层级 / 分类</label><select id="level"><option value="1">章节</option><option value="2">条款</option><option value="3">原子需求</option></select></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="entryPage">起始物理页</label><input id="entryPage" type="number" min="1"></div>
+            <div class="field"><label for="entryEnd">结束物理页</label><input id="entryEnd" type="number" min="1"></div>
+          </div>
+          <div class="field"><label for="title_en">矩阵原文标题</label><input id="title_en"></div>
+          <div class="field"><label for="text_en">矩阵原文摘录</label><textarea id="text_en" class="original-input" rows="4"></textarea></div>
+          <div class="field"><label for="title_zh">译文标题</label><input id="title_zh"></div>
+          <div class="field"><label for="text_zh">译文正文</label><textarea id="text_zh" rows="3"></textarea></div>
+          <div class="field"><label for="locator">原文定位备注</label><input id="locator"></div>
+          <div class="editor-toolbar">
+            <button id="bindSource" class="button ghost compact">关联上次选中的原文</button>
+            <button id="splitEntry" class="button ghost compact">在摘录光标处拆分</button>
+            <button id="mergeEntry" class="button ghost compact">合并下一条</button>
+            <button id="remove" class="linkbutton">删除矩阵条目</button>
+          </div>
+        </div>
+      </section>
+      <details class="section audit-panel" id="pageReview">
+        <summary>当前页覆盖核对</summary>
+        <div id="pageIssues" class="notice"></div><div id="candidateDispositions"></div>
+        <div class="field"><label for="pageNote">覆盖复核备注</label><textarea id="pageNote" rows="2" placeholder="逐页核对原文与页眉页脚；批量确认时作为模板，支持 {page} / {total}"></textarea></div>
+        <div class="row buttons">
+          <button id="confirmPage" class="button secondary compact">确认当前页已人工检查</button>
+          <button id="confirmUncheckedPages" class="button secondary compact">批量确认未复核页</button>
+          <button id="clearPage" class="linkbutton">取消确认</button>
+        </div>
+        <p class="small" id="batchHint">批量确认会把当前备注作为逐页模板写入未复核页；请先实际核对原文。</p>
+      </details>
+      <details class="section audit-panel" id="agentPanel">
+        <summary>Agent 协作与质量详情</summary>
+        <label class="profile-label">输出档位<select id="profile"><option value="mono">单语</option><option value="bilingual">英 → 中</option><option value="bilingual_rev">中 → 英</option><option value="audit">审计版</option></select></label>
+        <div class="notice" id="qualityInfo"></div>
+        <button id="copyPrompt" class="button ghost compact">复制 Copilot 修复任务</button>
+        <div class="result" id="result"></div>
+      </details>
+    </div>
+  </section>
+  <div class="split-separator" role="separator" tabindex="0" aria-label="调整 PDF 宽度" aria-orientation="vertical" data-side="right"></div>
+  <section class="panel doc requirement-pdf-pane" id="pdfPane" aria-label="原始 PDF">
+    <header class="heading">
+      <span class="heading-title"><b>原始 PDF</b><span class="small">只读</span></span>
+      <a id="openPdf" class="button ghost compact" target="_blank" rel="noopener noreferrer">在新标签页打开</a>
+    </header>
+    <iframe id="viewer" title="原始 PDF 查看器" referrerpolicy="no-referrer"></iframe>
+    <div class="sourcefoot" id="sourceInfo" aria-live="polite">正在加载 PDF</div>
+  </section>
+</main><div id="toast" role="status"></div></div></body></html>

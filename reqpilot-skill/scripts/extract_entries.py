@@ -119,6 +119,10 @@ def _is_heading(block, body_size: float, page_height: float = 0.0):
         return None  # inside the running header band
     if METADATA_RE.search(first):
         return None
+    # A cover/document identifier (for example "SAMPLE SPECIFICATION STD9001")
+    # is furniture, not an unnumbered clause heading.
+    if DOC_NO_RE.search(first):
+        return None
 
     match = NUM_HEADING.match(first)
     if match and block["size"] >= body_size * 0.95:

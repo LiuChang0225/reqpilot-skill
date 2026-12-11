@@ -1,0 +1,13 @@
+{
+  "name": "reqpilot-skill-ui-build",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "esbuild": "0.25.6",
+    "lucide-react": "1.27.0",
+    "pdfjs-dist": "4.10.38",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  }
+}
