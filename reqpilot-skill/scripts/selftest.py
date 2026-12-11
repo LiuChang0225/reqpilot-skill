@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -74,6 +75,14 @@ def main() -> int:
     if code == 0 and draft.exists():
         found = len(json.loads(draft.read_text(encoding="utf-8"))["entries"])
     record("T2 条目草稿抽取", code == 0 and found >= 4, f"entries={found}")
+
+    # T2c: the draft must not turn a cover/document identifier into a section number.
+    bad = []
+    if code == 0 and draft.exists():
+        valid = re.compile(r"^(?:APP[A-Z0-9]*|INTRO|\d+(?:\.\d+)*(?:-\d+)?)$")
+        bad = [e.get("section_no") for e in json.loads(draft.read_text(encoding="utf-8"))["entries"]
+               if not valid.match(str(e.get("section_no", "")))]
+    record("T2c 条目编号格式合法", code == 0 and not bad, "invalid=" + repr(bad[:3]))
 
     # T2b -------------------------------------------- page-furniture stripping unit
     from extract_entries import _strip_furniture
